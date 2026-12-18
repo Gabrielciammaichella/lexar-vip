@@ -11,13 +11,19 @@ const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, "storage");
 const DB_FILE = path.join(DATA_DIR, "db.json");
-const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "admin@lexar.local").toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "change-this-password";
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "admin@lexar.local").trim().toLowerCase();
+const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "change-this-password");
 const SESSION_SECRET = process.env.SESSION_SECRET || "local-development-secret-change-me";
+const COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
 
 if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD)) {
   throw new Error("En producción configurá SESSION_SECRET y ADMIN_PASSWORD.");
 }
+if (!process.env.ADMIN_PASSWORD) console.warn("[aviso] Falta ADMIN_PASSWORD en .env: se usa la contraseña de ejemplo.");
+if (ADMIN_PASSWORD === "change-this-password") console.warn("[aviso] Estás usando la contraseña de ejemplo. Cambiala en .env.");
+if (ADMIN_PASSWORD.length < 10) console.warn("[aviso] ADMIN_PASSWORD tiene menos de 10 caracteres.");
+if (process.env.NODE_ENV === "production" && !COOKIE_SECURE) console.warn("[aviso] production + COOKIE_SECURE=false: la cookie viaja por HTTP.");
+console.log(`Panel de admin habilitado para: ${ADMIN_EMAIL}`);
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function readDb() {
@@ -79,12 +85,16 @@ function verifyPassword(password, stored) {
 }
 const fail = (res, status, error) => res.status(status).json({ error });
 const byId = (list, value) => list.find(item => item.id === value);
+const destinoSeguro = raw => {
+  const v = String(raw || "");
+  return v.startsWith("/") && !v.startsWith("//") ? v : null;
+};
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 app.use(session({
   name: "lexar.sid", secret: SESSION_SECRET, resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 8 * 60 * 60 * 1000 }
+  cookie: { httpOnly: true, sameSite: "lax", secure: COOKIE_SECURE, maxAge: 8 * 60 * 60 * 1000 }
 }));
 
 function requireAuth(req, res, next) {
@@ -100,12 +110,14 @@ function getUser(req) { return byId(db.users, req.session.userId); }
 app.post("/api/auth/ingresar", (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
+  const nextPath = destinoSeguro(req.body?.next);
+
   if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
     req.session.regenerate(err => {
       if (err) return fail(res, 500, "No se pudo iniciar la sesión");
       req.session.admin = true;
       req.session.userId = null;
-      return res.json({ ok: true, redirect: "/admin.html" });
+      return res.json({ ok: true, admin: true, redirect: nextPath || "/admin.html" });
     });
     return;
   }
@@ -115,7 +127,8 @@ app.post("/api/auth/ingresar", (req, res) => {
     if (err) return fail(res, 500, "No se pudo iniciar la sesión");
     req.session.userId = user.id;
     req.session.admin = false;
-    res.json({ ok: true, redirect: "/index.html" });
+    const destino = nextPath && !nextPath.startsWith("/admin") ? nextPath : "/index.html";
+    res.json({ ok: true, admin: false, redirect: destino });
   });
 });
 app.post("/api/auth/registrar", (req, res) => {
@@ -133,10 +146,11 @@ app.post("/api/auth/registrar", (req, res) => {
   req.session.regenerate(err => {
     if (err) return fail(res, 500, "No se pudo iniciar la sesión");
     req.session.userId = user.id; req.session.admin = false;
-    res.status(201).json({ ok: true, redirect: "/index.html", usuario: safeUser(user) });
+    res.status(201).json({ ok: true, admin: false, redirect: "/index.html", usuario: safeUser(user) });
   });
 });
 app.get("/api/auth/salir", (req, res) => req.session.destroy(() => res.redirect("/ingresar.html")));
+app.get("/api/sesion", (req, res) => res.json({ admin: !!req.session.admin, autenticado: !!(req.session.admin || req.session.userId) }));
 app.get("/api/me", requireAuth, (req, res) => {
   const user = getUser(req);
   if (!user) return fail(res, 401, "La cuenta ya no existe");
@@ -269,9 +283,6 @@ app.post("/api/compras", requireAuth, (req, res) => {
 });
 
 // ---- devengamiento diario de ciclos ----
-// Automático: sin aprobación. La renta y el tope quedan congelados en el purchase.
-// Idempotente por diasPagados: solo acredita la diferencia entre los días que
-// corresponden y los ya pagados, así que un doble tick o un reinicio no duplican.
 const DIA_MS = 86400000;
 
 function devengar() {
@@ -279,8 +290,6 @@ function devengar() {
   const ahora = Date.now();
   for (const p of db.purchases) {
     if (p.estado !== "ACTIVE") continue;
-
-    // Compatibilidad con compras creadas antes del snapshot: se completa desde el catálogo.
     if (!p.rentaDiariaCents || !p.dias) {
       const rental = byId(db.rentals, p.alquilerId);
       if (rental) {
@@ -324,6 +333,16 @@ app.use((req, res, next) => {
   if (req.path === "/server.js" || req.path.startsWith("/storage/")) return res.sendStatus(404);
   next();
 });
+
+// Guarda server-side del panel: sin sesión de admin no se ve ni un byte de admin.html
+app.get(["/admin", "/admin.html"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+}, (req, res, next) => {
+  if (req.session.admin) return next();
+  res.redirect("/ingresar.html?next=" + encodeURIComponent(req.path));
+});
+
 app.use(express.static(ROOT, { extensions: ["html"], dotfiles: "ignore", index: "index.html" }));
 app.use((err, _req, res, _next) => {
   console.error(err);
