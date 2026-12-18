@@ -169,6 +169,18 @@ app.get("/api/actividad", requireAuth, (req, res) => {
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 100);
   res.json(items);
 });
+app.get("/api/mis-ciclos", requireAuth, (req, res) => {
+  const user = getUser(req);
+  if (!user) return fail(res, 401, "Usuario no encontrado");
+  devengar();
+  res.json(db.purchases.filter(p => p.userId === user.id).map(p => ({
+    id: p.id, nombre: p.nombre || p.alquilerId, estado: p.estado,
+    montoCents: p.montoCents, rentaDiariaCents: p.rentaDiariaCents || 0,
+    dias: p.dias || 100, diasPagados: p.diasPagados || 0,
+    inicioAt: p.inicioAt || p.createdAt, ultimoPagoAt: p.ultimoPagoAt || null,
+    capitalDevuelto: !!p.capitalDevuelto
+  })));
+});
 
 app.get("/api/admin/depositos", requireAdmin, (req, res) => {
   const estado = String(req.query.estado || "PENDING");
