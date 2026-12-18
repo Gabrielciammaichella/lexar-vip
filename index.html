@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css"><script>document.documentElement.classList.add("motion-ready")</script>
 </head>
-<body>
+<body class="home-page">
 <div class="shell">
   <header class="top"><a class="logo" href="index.html"><span class="brand-name">Le<span class="lx">x<i></i></span>arlift</span><span class="vip-mark">VIP</span></a><a class="btn-mini" id="account-link" href="ingresar.html">Iniciar sesión</a></header>
   <div class="ticker" aria-label="Estado de operaciones"><div class="ticker-track">
@@ -22,10 +22,12 @@
   </section>
   <div class="chips" id="filtros"><button class="chip" aria-pressed="true" data-cat="Todas">Todas</button><button class="chip" aria-pressed="false" data-cat="GPU">GPU</button><button class="chip" aria-pressed="false" data-cat="CPU">CPU</button><button class="chip" aria-pressed="false" data-cat="Memoria">Memoria</button><button class="chip" aria-pressed="false" data-cat="Racks">Racks</button></div>
   <main class="grid" id="grilla"></main>
+  <section class="home-cycles" id="home-cycles" aria-labelledby="home-cycles-title" hidden><div class="lbl">Tu cuenta</div><h2 id="home-cycles-title">Tus ciclos</h2><p class="panel-note">Tus alquileres adquiridos, el estado de cada ciclo y el rendimiento acumulado.</p><div class="cycle-list" id="home-cycle-list" aria-live="polite"></div></section>
   <footer class="note" id="footer-note">El rendimiento se acredita cada 24 horas sobre el valor del equipo. Al finalizar el ciclo, se acredita además el valor de compra.</footer>
 </div>
 <aside class="sticky-cta" id="sticky-cta" aria-hidden="true"><div class="sticky-inner"><a href="ingresar.html">EMPEZAR CICLO</a></div></aside>
 <script src="data/alquileres.js"></script>
+<script src="data/cycles-ui.js"></script>
 <script>
   const grilla = document.getElementById("grilla");
   const activityMessages = [
@@ -86,7 +88,9 @@
   }
   document.getElementById("filtros").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));pintar(b.dataset.cat)});
   pintar("Todas");
-  fetch("/api/me").then(async r=>{if(!r.ok)return;const me=await r.json(),link=document.getElementById("account-link");link.href="perfil.html";link.textContent="Mi perfil";link.title=me.nombreCompleto;document.querySelectorAll("[data-account-section]").forEach(a=>a.href=`perfil.html#${a.dataset.accountSection}`)});
+  fetch("/api/me").then(async r=>{if(!r.ok)return;const me=await r.json(),link=document.getElementById("account-link");link.href="perfil.html";link.textContent="Mi perfil";link.title=me.nombreCompleto;document.querySelectorAll("[data-account-section]").forEach(a=>a.href=`perfil.html#${a.dataset.accountSection}`);loadHomeCycles()});
+  async function loadHomeCycles(){const section=document.getElementById("home-cycles"),list=document.getElementById("home-cycle-list");try{const response=await fetch("/api/mis-ciclos");if(!response.ok)return;const cycles=await response.json();if(!cycles.length){section.hidden=true;return}section.hidden=false;window.renderCycleCards(list,cycles,{detailLinks:true})}catch{}}
+  setInterval(loadHomeCycles,60000);
   const sticky=document.getElementById("sticky-cta"),hero=document.getElementById("hero"),footer=document.getElementById("footer-note");
   let heroOut=false,footerIn=false;
   const updateSticky=()=>{const show=heroOut&&!footerIn;sticky.classList.toggle("is-visible",show);sticky.setAttribute("aria-hidden",String(!show))};

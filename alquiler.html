@@ -28,6 +28,7 @@
     </div>
     <div class="avail">Saldo disponible: <b id="saldo">—</b>. La operación descuenta <b id="descuento">—</b> ahora.</div>
     <button class="bigbtn" id="comprar">Adquirir equipo</button>
+    <section class="owned-cycle" id="owned-cycle" aria-labelledby="owned-cycle-title" hidden><div class="lbl">Tu alquiler</div><h2 id="owned-cycle-title">Estás en ciclo</h2><p class="panel-note">Este equipo ya está en tu cuenta. Acá podés consultar su avance y rendimiento.</p><div class="cycle-list" id="owned-cycle-list" aria-live="polite"></div></section>
   </section>
   <div class="specs">
     <div><span>Componente</span><b id="comp"></b></div>
@@ -38,6 +39,7 @@
   <p class="note">El rendimiento se calcula sobre el valor del equipo y no se reinvierte. Al finalizar el ciclo, el equipo deja de estar asignado y su valor de compra vuelve a tu saldo.</p>
 </div>
 <script src="data/alquileres.js"></script>
+<script src="data/cycles-ui.js"></script>
 <script>
   const p = ALQUILERES.find(x => x.id === new URLSearchParams(location.search).get("id"));
   if (!p) location.replace("index.html");
@@ -54,17 +56,20 @@
   set("pct", (p.rentaDiaria / p.aporte * 100).toFixed(0) + "% diario");
 
   const comprar = document.getElementById("comprar");
+  async function refreshOwnedCycles(){try{const r=await fetch("/api/mis-ciclos");if(!r.ok)return;const cycles=(await r.json()).filter(c=>c.alquilerId===p.id);if(!cycles.length)return;document.getElementById("owned-cycle").hidden=false;const active=cycles.some(c=>c.estado==="ACTIVE");document.getElementById("owned-cycle-title").textContent=active?"Estás en ciclo":"Ciclo completado";window.renderCycleCards(document.getElementById("owned-cycle-list"),cycles);comprar.textContent=active?"Adquirir otro equipo":"Adquirir equipo nuevamente"}catch{}}
   fetch("/api/me").then(async r => { if (!r.ok) throw new Error(); const me = await r.json(); set("saldo", pesos(me.saldoCents / 100)); })
     .catch(() => { set("saldo", "Inicia sesión para consultar tu saldo"); });
+  refreshOwnedCycles();
   comprar.addEventListener("click", async () => {
     comprar.disabled = true;
     try {
       const r = await fetch("/api/compras", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ alquilerId:p.id }) });
       const data = await r.json();
-      if (r.status === 403) { location.href = "ingresar.html"; return; }
+      if (r.status === 401 || r.status === 403) { location.href = "ingresar.html?next=" + encodeURIComponent(location.pathname + location.search); return; }
       if (!r.ok) throw new Error(data.error || "No se pudo completar la operación");
       set("saldo", pesos(data.saldoCents / 100));
-      comprar.textContent = "Operación completada";
+      comprar.textContent = "Adquiriste este equipo";
+      await refreshOwnedCycles();
     } catch (err) { alert(err.message); comprar.disabled = false; }
   });
 </script>

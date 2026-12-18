@@ -174,7 +174,7 @@ app.get("/api/mis-ciclos", requireAuth, (req, res) => {
   if (!user) return fail(res, 401, "Usuario no encontrado");
   devengar();
   res.json(db.purchases.filter(p => p.userId === user.id).map(p => ({
-    id: p.id, nombre: p.nombre || p.alquilerId, estado: p.estado,
+    id: p.id, alquilerId: p.alquilerId, nombre: p.nombre || p.alquilerId, estado: p.estado,
     montoCents: p.montoCents, rentaDiariaCents: p.rentaDiariaCents || 0,
     dias: p.dias || 100, diasPagados: p.diasPagados || 0,
     inicioAt: p.inicioAt || p.createdAt, ultimoPagoAt: p.ultimoPagoAt || null,
