@@ -1,0 +1,332 @@
+require("dotenv").config();
+const express = require("express");
+const session = require("express-session");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const vm = require("node:vm");
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, "storage");
+const DB_FILE = path.join(DATA_DIR, "db.json");
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "admin@lexar.local").toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "change-this-password";
+const SESSION_SECRET = process.env.SESSION_SECRET || "local-development-secret-change-me";
+
+if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD)) {
+  throw new Error("En producción configurá SESSION_SECRET y ADMIN_PASSWORD.");
+}
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function readDb() {
+  if (!fs.existsSync(DB_FILE)) {
+    const catalogContext = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data/alquileres.js"), "utf8"), catalogContext);
+    const catalog = catalogContext.window;
+    const seed = {
+      users: [],
+      deposits: [],
+      withdrawals: [],
+      adjustments: [],
+      purchases: [],
+      rentals: catalog.ALQUILERES.map(a => ({
+        id: a.id, nombre: a.nombre, aporteCents: Math.round(a.aporte * 100),
+        dias: a.dias, rentaDiariaCents: Math.round(a.rentaDiaria * 100), stock: a.stock, activo: true
+      }))
+    };
+    writeDb(seed);
+    return seed;
+  }
+  return JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+}
+function writeDb(db) {
+  const temp = DB_FILE + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(db, null, 2), "utf8");
+  fs.renameSync(temp, DB_FILE);
+}
+let db = readDb();
+const catalogContext = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data/alquileres.js"), "utf8"), catalogContext);
+let catalogUpdated = false;
+for (const rental of catalogContext.window.ALQUILERES) {
+  if (db.rentals.some(existing => existing.id === rental.id)) continue;
+  db.rentals.push({
+    id: rental.id, nombre: rental.nombre, aporteCents: Math.round(rental.aporte * 100),
+    dias: rental.dias, rentaDiariaCents: Math.round(rental.rentaDiaria * 100), stock: rental.stock, activo: true
+  });
+  catalogUpdated = true;
+}
+if (catalogUpdated) writeDb(db);
+for (const user of db.users) { user.nombre ||= "Usuario"; user.apellido ||= ""; }
+const persist = () => writeDb(db);
+const id = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+const cents = n => Math.round(Number(n));
+const safeUser = u => ({ id: u.id, nombre: u.nombre || "", apellido: u.apellido || "", nombreCompleto: [u.nombre, u.apellido].filter(Boolean).join(" "), email: u.email, code: u.code, saldoCents: u.saldoCents, createdAt: u.createdAt || null });
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const digest = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt:${salt}:${digest}`;
+}
+function verifyPassword(password, stored) {
+  if (!stored || !stored.startsWith("scrypt:")) return false;
+  const [, salt, expectedHex] = stored.split(":");
+  const expected = Buffer.from(expectedHex, "hex");
+  const actual = crypto.scryptSync(password, salt, 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+const fail = (res, status, error) => res.status(status).json({ error });
+const byId = (list, value) => list.find(item => item.id === value);
+
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb" }));
+app.use(session({
+  name: "lexar.sid", secret: SESSION_SECRET, resave: false, saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 8 * 60 * 60 * 1000 }
+}));
+
+function requireAuth(req, res, next) {
+  if (!req.session.userId) return fail(res, 403, "Inicia sesión para continuar");
+  next();
+}
+function requireAdmin(req, res, next) {
+  if (!req.session.admin) return fail(res, 403, "Se requiere una sesión de administrador");
+  next();
+}
+function getUser(req) { return byId(db.users, req.session.userId); }
+
+app.post("/api/auth/ingresar", (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+    req.session.regenerate(err => {
+      if (err) return fail(res, 500, "No se pudo iniciar la sesión");
+      req.session.admin = true;
+      req.session.userId = null;
+      return res.json({ ok: true, redirect: "/admin.html" });
+    });
+    return;
+  }
+  const user = db.users.find(u => u.email === email);
+  if (!user || !verifyPassword(password, user.password)) return fail(res, 401, "Usuario o contraseña incorrectos");
+  req.session.regenerate(err => {
+    if (err) return fail(res, 500, "No se pudo iniciar la sesión");
+    req.session.userId = user.id;
+    req.session.admin = false;
+    res.json({ ok: true, redirect: "/index.html" });
+  });
+});
+app.post("/api/auth/registrar", (req, res) => {
+  const nombre = String(req.body?.nombre || "").trim().replace(/\s+/g, " ");
+  const apellido = String(req.body?.apellido || "").trim().replace(/\s+/g, " ");
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  if (nombre.length < 2 || nombre.length > 80) return fail(res, 400, "Ingresa un nombre válido");
+  if (apellido.length < 2 || apellido.length > 80) return fail(res, 400, "Ingresa un apellido válido");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail(res, 400, "Email inválido");
+  if (password.length < 10 || password.length > 200) return fail(res, 400, "La contraseña debe tener al menos 10 caracteres");
+  if (email === ADMIN_EMAIL || db.users.some(u => u.email.toLowerCase() === email)) return fail(res, 409, "Ese email ya está registrado");
+  const user = { id: id(), nombre, apellido, email, code: "LX" + crypto.randomBytes(4).toString("hex").toUpperCase(), password: hashPassword(password), saldoCents: 0, createdAt: now() };
+  db.users.push(user); persist();
+  req.session.regenerate(err => {
+    if (err) return fail(res, 500, "No se pudo iniciar la sesión");
+    req.session.userId = user.id; req.session.admin = false;
+    res.status(201).json({ ok: true, redirect: "/index.html", usuario: safeUser(user) });
+  });
+});
+app.get("/api/auth/salir", (req, res) => req.session.destroy(() => res.redirect("/ingresar.html")));
+app.get("/api/me", requireAuth, (req, res) => {
+  const user = getUser(req);
+  if (!user) return fail(res, 401, "La cuenta ya no existe");
+  devengar();
+  res.json(safeUser(user));
+});
+app.get("/api/actividad", requireAuth, (req, res) => {
+  const user = getUser(req);
+  if (!user) return fail(res, 401, "Usuario no encontrado");
+  devengar();
+  const items = [
+    ...db.deposits.filter(x => x.userId === user.id).map(x => ({ id: x.id, tipo: "Depósito", estado: x.estado, montoCents: x.montoCents, createdAt: x.createdAt })),
+    ...db.withdrawals.filter(x => x.userId === user.id).map(x => ({ id: x.id, tipo: "Retiro", estado: x.estado, montoCents: x.montoCents, createdAt: x.createdAt })),
+    ...db.purchases.filter(x => x.userId === user.id).map(x => ({ id: x.id, tipo: "Alquiler", estado: x.estado, montoCents: x.montoCents, createdAt: x.createdAt })),
+    ...db.adjustments.filter(x => x.userId === user.id).map(x => ({ id: x.id, tipo: x.tipo === "CREDIT" ? "Acreditación" : "Débito", estado: "COMPLETADO", montoCents: x.montoCents, createdAt: x.createdAt }))
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 100);
+  res.json(items);
+});
+
+app.get("/api/admin/depositos", requireAdmin, (req, res) => {
+  const estado = String(req.query.estado || "PENDING");
+  res.json(db.deposits.filter(d => d.estado === estado).map(d => ({ ...d, usuario: safeUser(byId(db.users, d.userId) || {}) })));
+});
+app.get("/api/admin/retiros", requireAdmin, (req, res) => {
+  const estado = String(req.query.estado || "PENDING");
+  res.json(db.withdrawals.filter(w => w.estado === estado).map(w => ({ ...w, usuario: safeUser(byId(db.users, w.userId) || {}) })));
+});
+app.post("/api/admin/depositos/:id/aprobar", requireAdmin, (req, res) => {
+  const d = byId(db.deposits, req.params.id);
+  if (!d || d.estado !== "PENDING") return fail(res, 404, "Depósito pendiente no encontrado");
+  const user = byId(db.users, d.userId);
+  if (!user) return fail(res, 404, "Usuario no encontrado");
+  d.estado = "APPROVED"; d.resolvedAt = now(); d.resolvedBy = ADMIN_EMAIL;
+  user.saldoCents += d.montoCents;
+  persist(); res.json({ ok: true, saldoCents: user.saldoCents });
+});
+app.post("/api/admin/depositos/:id/rechazar", requireAdmin, (req, res) => {
+  const d = byId(db.deposits, req.params.id);
+  const motivo = String(req.body?.motivo || "").trim();
+  if (!d || d.estado !== "PENDING") return fail(res, 404, "Depósito pendiente no encontrado");
+  if (!motivo) return fail(res, 400, "El motivo es obligatorio");
+  d.estado = "REJECTED"; d.motivo = motivo; d.resolvedAt = now(); persist(); res.json({ ok: true });
+});
+app.post("/api/admin/retiros/:id/aprobar", requireAdmin, (req, res) => {
+  const w = byId(db.withdrawals, req.params.id);
+  if (!w || w.estado !== "PENDING") return fail(res, 404, "Retiro pendiente no encontrado");
+  w.estado = "PAID"; w.resolvedAt = now(); w.resolvedBy = ADMIN_EMAIL;
+  persist(); res.json({ ok: true });
+});
+app.post("/api/admin/retiros/:id/rechazar", requireAdmin, (req, res) => {
+  const w = byId(db.withdrawals, req.params.id);
+  const motivo = String(req.body?.motivo || "").trim();
+  if (!w || w.estado !== "PENDING") return fail(res, 404, "Retiro pendiente no encontrado");
+  if (!motivo) return fail(res, 400, "El motivo es obligatorio");
+  const user = byId(db.users, w.userId);
+  if (!user) return fail(res, 404, "Usuario no encontrado");
+  w.estado = "REJECTED"; w.motivo = motivo; w.resolvedAt = now();
+  user.saldoCents += w.montoCents;
+  persist(); res.json({ ok: true, saldoCents: user.saldoCents });
+});
+app.get("/api/admin/ciclos", requireAdmin, (_req, res) => {
+  res.json(db.purchases.map(p => ({ ...p, usuario: safeUser(byId(db.users, p.userId) || {}) })));
+});
+app.post("/api/admin/ciclos/:id/adelantar", requireAdmin, (req, res) => {
+  const p = byId(db.purchases, req.params.id);
+  if (!p) return fail(res, 404, "Ciclo no encontrado");
+  p.inicioAt = new Date(new Date(p.inicioAt || p.createdAt).getTime() - 86400000).toISOString();
+  persist();
+  devengar();
+  const user = byId(db.users, p.userId);
+  res.json({ ok: true, diasPagados: p.diasPagados || 0, estado: p.estado, saldoCents: user ? user.saldoCents : null });
+});
+app.get("/api/admin/alquileres", requireAdmin, (_req, res) => res.json(db.rentals));
+app.patch("/api/admin/alquileres/:id", requireAdmin, (req, res) => {
+  const rental = byId(db.rentals, req.params.id);
+  if (!rental) return fail(res, 404, "Alquiler no encontrado");
+  if (typeof req.body?.activo !== "boolean") return fail(res, 400, "activo debe ser booleano");
+  rental.activo = req.body.activo; persist(); res.json(rental);
+});
+app.post("/api/admin/ajustes", requireAdmin, (req, res) => {
+  const identificador = String(req.body?.identificador || "").trim().toLowerCase();
+  const monto = Number(req.body?.monto);
+  const motivo = String(req.body?.motivo || "").trim();
+  const tipo = req.body?.tipo;
+  const user = db.users.find(u => u.email.toLowerCase() === identificador || u.code.toLowerCase() === identificador);
+  if (!user) return fail(res, 404, "No se encontró el usuario");
+  if (!Number.isFinite(monto) || monto <= 0 || monto > 100000000) return fail(res, 400, "Monto inválido");
+  if (!motivo || motivo.length > 500) return fail(res, 400, "El motivo es obligatorio (máximo 500 caracteres)");
+  if (!["CREDIT", "DEBIT"].includes(tipo)) return fail(res, 400, "Tipo de ajuste inválido");
+  const montoCents = Math.round(monto * 100);
+  if (tipo === "DEBIT" && user.saldoCents < montoCents) return fail(res, 409, "Saldo insuficiente");
+  user.saldoCents += tipo === "CREDIT" ? montoCents : -montoCents;
+  const adjustment = { id: id(), userId: user.id, montoCents, tipo, motivo, operador: ADMIN_EMAIL, createdAt: now() };
+  db.adjustments.unshift(adjustment); persist(); res.status(201).json({ ok: true, ajuste: adjustment, saldoCents: user.saldoCents });
+});
+
+app.post("/api/depositos", requireAuth, (req, res) => {
+  const user = getUser(req); if (!user) return fail(res, 401, "Usuario no encontrado");
+  const montoCents = Math.round(Number(req.body?.monto) * 100);
+  const metodo = String(req.body?.metodo || "").trim();
+  if (!Number.isSafeInteger(montoCents) || montoCents < 10000 || montoCents > 10000000000) return fail(res, 400, "Monto inválido");
+  if (!metodo || metodo.length > 60) return fail(res, 400, "Método inválido");
+  const deposit = { id: id(), userId: user.id, montoCents, metodo, referencia: String(req.body?.referencia || "").slice(0, 120), comprobante: null, estado: "PENDING", createdAt: now() };
+  db.deposits.unshift(deposit); persist(); res.status(201).json(deposit);
+});
+app.post("/api/retiros", requireAuth, (req, res) => {
+  const user = getUser(req); if (!user) return fail(res, 401, "Usuario no encontrado");
+  const montoCents = Math.round(Number(req.body?.monto) * 100);
+  const cbu = String(req.body?.cbu || "").trim(); const titular = String(req.body?.titular || "").trim();
+  if (!Number.isSafeInteger(montoCents) || montoCents < 10000) return fail(res, 400, "Monto inválido");
+  if (!/^\d{22}$/.test(cbu) || !titular || titular.length > 100) return fail(res, 400, "CBU o titular inválido");
+  if (user.saldoCents < montoCents) return fail(res, 409, "Saldo insuficiente");
+  const feeCents = Math.round(montoCents * 0.02);
+  const withdrawal = { id: id(), userId: user.id, montoCents, feeCents, netoCents: montoCents - feeCents, cbu, titular, estado: "PENDING", createdAt: now() };
+  user.saldoCents -= montoCents; db.withdrawals.unshift(withdrawal); persist(); res.status(201).json({ ...withdrawal, saldoCents: user.saldoCents });
+});
+app.post("/api/compras", requireAuth, (req, res) => {
+  const user = getUser(req); const rental = byId(db.rentals, String(req.body?.alquilerId || ""));
+  if (!user) return fail(res, 401, "Usuario no encontrado");
+  if (!rental || !rental.activo || rental.stock < 1) return fail(res, 404, "Alquiler sin disponibilidad");
+  if (user.saldoCents < rental.aporteCents) return fail(res, 409, "Saldo insuficiente");
+  user.saldoCents -= rental.aporteCents; rental.stock -= 1;
+  const purchase = {
+    id: id(), userId: user.id, alquilerId: rental.id, nombre: rental.nombre,
+    montoCents: rental.aporteCents, rentaDiariaCents: rental.rentaDiariaCents,
+    dias: rental.dias, diasPagados: 0, inicioAt: now(), ultimoPagoAt: null,
+    estado: "ACTIVE", createdAt: now()
+  };
+  db.purchases.unshift(purchase); persist(); res.status(201).json({ compra: purchase, saldoCents: user.saldoCents });
+});
+
+// ---- devengamiento diario de ciclos ----
+// Automático: sin aprobación. La renta y el tope quedan congelados en el purchase.
+// Idempotente por diasPagados: solo acredita la diferencia entre los días que
+// corresponden y los ya pagados, así que un doble tick o un reinicio no duplican.
+const DIA_MS = 86400000;
+
+function devengar() {
+  let cambio = false;
+  const ahora = Date.now();
+  for (const p of db.purchases) {
+    if (p.estado !== "ACTIVE") continue;
+
+    // Compatibilidad con compras creadas antes del snapshot: se completa desde el catálogo.
+    if (!p.rentaDiariaCents || !p.dias) {
+      const rental = byId(db.rentals, p.alquilerId);
+      if (rental) {
+        p.rentaDiariaCents = p.rentaDiariaCents || rental.rentaDiariaCents;
+        p.dias = p.dias || rental.dias;
+        p.nombre = p.nombre || rental.nombre;
+      }
+    }
+    if (!p.inicioAt) p.inicioAt = p.createdAt;
+
+    const pagados = p.diasPagados || 0;
+    const tope = p.dias || 100;
+    const transcurridos = Math.floor((ahora - new Date(p.inicioAt).getTime()) / DIA_MS);
+    const deberia = Math.min(transcurridos, tope);
+    if (deberia <= pagados) continue;
+
+    const user = byId(db.users, p.userId);
+    if (!user) continue;
+
+    const dias = deberia - pagados;
+    const monto = (p.rentaDiariaCents || 0) * dias;
+    user.saldoCents += monto;
+    p.diasPagados = deberia;
+    p.ultimoPagoAt = now();
+    if (deberia >= tope) p.estado = "FINISHED";
+
+    db.adjustments.unshift({
+      id: id(), userId: user.id, montoCents: monto, tipo: "CREDIT",
+      motivo: "Rendimiento diario × " + dias + " · " + (p.nombre || p.alquilerId),
+      ref: p.id, createdAt: now()
+    });
+    cambio = true;
+  }
+  if (cambio) persist();
+}
+
+setInterval(devengar, 60000);
+devengar();
+
+app.use((req, res, next) => {
+  if (req.path === "/server.js" || req.path.startsWith("/storage/")) return res.sendStatus(404);
+  next();
+});
+app.use(express.static(ROOT, { extensions: ["html"], dotfiles: "ignore", index: "index.html" }));
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  res.status(500).json({ error: "Error interno del servidor" });
+});
+app.listen(PORT, () => console.log(`Lexarlift disponible en http://localhost:${PORT}`));

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-AR" class="motion-override">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detalle del equipo · Lexarlift VIP</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <header class="back"><a class="back-arrow" href="index.html" aria-label="Volver al catálogo"><i>←</i></a><a class="logo" href="index.html"><span class="brand-name">Le<span class="lx">x<i></i></span>arlift</span><span class="vip-mark">VIP</span></a><b>Detalle del equipo</b></header>
+  <div class="hero"><img id="img" alt=""></div>
+  <section class="body">
+    <div class="lbl">Catálogo de equipos</div>
+    <h1 id="nombre"></h1>
+    <p class="lead" id="desc"></p>
+    <div class="rows">
+      <div><span>Valor del equipo</span><b id="aporte"></b></div>
+      <div><span>Duración del ciclo</span><b id="dias"></b></div>
+      <div><span>Rendimiento diario</span><b class="g" id="renta"></b></div>
+      <div><span>Rendimiento total del ciclo</span><b class="g" id="rentaTotal"></b></div>
+    </div>
+    <div class="big">
+      <span>Total acreditado durante el ciclo</span>
+      <b id="total"></b>
+      <small>rendimiento diario + valor de compra</small>
+    </div>
+    <div class="avail">Saldo disponible: <b id="saldo">—</b>. La operación descuenta <b id="descuento">—</b> ahora.</div>
+    <button class="bigbtn" id="comprar">Adquirir equipo</button>
+  </section>
+  <div class="specs">
+    <div><span>Componente</span><b id="comp"></b></div>
+    <div><span>Nodo</span><b id="nodo"></b></div>
+    <div><span>Uptime 30 d</span><b id="uptime"></b></div>
+    <div><span>Rendimiento</span><b id="pct"></b></div>
+  </div>
+  <p class="note">El rendimiento se calcula sobre el valor del equipo y no se reinvierte. Al finalizar el ciclo, el equipo deja de estar asignado y su valor de compra vuelve a tu saldo.</p>
+</div>
+<script src="data/alquileres.js"></script>
+<script>
+  const p = ALQUILERES.find(x => x.id === new URLSearchParams(location.search).get("id"));
+  if (!p) location.replace("index.html");
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  document.getElementById("img").src = p.imagen;
+  set("nombre", p.nombre); set("desc", p.descripcion);
+  set("aporte", pesos(p.aporte)); set("dias", p.dias + " días");
+  set("renta", "+ " + pesos(p.rentaDiaria));
+  set("rentaTotal", "+ " + pesos(p.rentaDiaria * p.dias));
+  set("total", pesos(totalAlquiler(p)));
+  set("descuento", pesos(p.aporte));
+  set("comp", p.componente); set("nodo", p.nodo + " · " + p.ubicacion);
+  set("uptime", p.uptime);
+  set("pct", (p.rentaDiaria / p.aporte * 100).toFixed(0) + "% diario");
+
+  const comprar = document.getElementById("comprar");
+  fetch("/api/me").then(async r => { if (!r.ok) throw new Error(); const me = await r.json(); set("saldo", pesos(me.saldoCents / 100)); })
+    .catch(() => { set("saldo", "Inicia sesión para consultar tu saldo"); });
+  comprar.addEventListener("click", async () => {
+    comprar.disabled = true;
+    try {
+      const r = await fetch("/api/compras", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ alquilerId:p.id }) });
+      const data = await r.json();
+      if (r.status === 403) { location.href = "ingresar.html"; return; }
+      if (!r.ok) throw new Error(data.error || "No se pudo completar la operación");
+      set("saldo", pesos(data.saldoCents / 100));
+      comprar.textContent = "Operación completada";
+    } catch (err) { alert(err.message); comprar.disabled = false; }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-AR" class="motion-override">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lexarlift VIP · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="adm">
+  <div class="top">
+    <a class="logo" href="index.html"><span class="brand-name">Le<span class="lx">x<i></i></span>arlift</span><span class="vip-mark">VIP</span></a>
+    <div class="who"><span class="tag">Admin</span><a href="/api/auth/salir">Salir</a></div>
+  </div>
+
+  <div class="stats">
+    <div><b class="r" id="sDep">0</b><span>dep. pendientes</span></div>
+    <div><b class="r" id="sRet">0</b><span>ret. pendientes</span></div>
+    <div><b id="sMonto">—</b><span>retenido</span></div>
+    <div><b id="sHoy">—</b><span>aprobados hoy</span></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button aria-selected="true" data-p="dep">Depósitos<em id="bDep">0</em></button>
+    <button aria-selected="false" data-p="ret">Retiros<em id="bRet">0</em></button>
+    <button aria-selected="false" data-p="alq">Equipos</button>
+    <button aria-selected="false" data-p="aju">Ajustes</button>
+  </div>
+
+  <div class="panel on" id="p-dep"></div>
+  <div class="panel" id="p-ret"></div>
+  <div class="panel" id="p-alq"></div>
+  <div class="panel" id="p-aju">
+    <div class="h"><b>Ajuste manual</b><span>con motivo obligatorio</span></div>
+    <div class="f"><label>Email o código de usuario</label><input id="ajuUser"></div>
+    <div class="f2">
+      <div class="f"><label>Tipo</label><select id="ajuTipo"><option>Acreditar</option><option>Debitar</option></select></div>
+      <div class="f"><label>Monto (ARS)</label><input id="ajuMonto" type="number"></div>
+    </div>
+    <div class="f"><label>Motivo</label><input id="ajuMotivo"></div>
+    <button class="submit" id="ajuBtn">Registrar ajuste</button>
+    <div class="log" id="log"><b>Últimos movimientos del operador</b><br>—</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="admin.js"></script>
+</body>
+</html>
