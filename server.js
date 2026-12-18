@@ -289,39 +289,63 @@ function devengar() {
   let cambio = false;
   const ahora = Date.now();
   for (const p of db.purchases) {
-    if (p.estado !== "ACTIVE") continue;
-    if (!p.rentaDiariaCents || !p.dias) {
+    if (p.estado !== "ACTIVE" && p.estado !== "FINISHED") continue;
+    if (!Number.isSafeInteger(p.rentaDiariaCents) || !Number.isSafeInteger(p.dias) || p.dias <= 0) {
       const rental = byId(db.rentals, p.alquilerId);
       if (rental) {
-        p.rentaDiariaCents = p.rentaDiariaCents || rental.rentaDiariaCents;
-        p.dias = p.dias || rental.dias;
+        p.rentaDiariaCents = Number.isSafeInteger(p.rentaDiariaCents) && p.rentaDiariaCents >= 0 ? p.rentaDiariaCents : rental.rentaDiariaCents;
+        p.dias = Number.isSafeInteger(p.dias) && p.dias > 0 ? p.dias : rental.dias;
         p.nombre = p.nombre || rental.nombre;
+        cambio = true;
       }
     }
-    if (!p.inicioAt) p.inicioAt = p.createdAt;
-
-    const pagados = p.diasPagados || 0;
     const tope = p.dias || 100;
-    const transcurridos = Math.floor((ahora - new Date(p.inicioAt).getTime()) / DIA_MS);
-    const deberia = Math.min(transcurridos, tope);
-    if (deberia <= pagados) continue;
+    const rentaDiariaCents = Number.isSafeInteger(p.rentaDiariaCents) && p.rentaDiariaCents >= 0 ? p.rentaDiariaCents : 0;
+    if (!Number.isSafeInteger(p.dias) || tope <= 0) continue;
+    if (!p.inicioAt && p.createdAt) { p.inicioAt = p.createdAt; cambio = true; }
+    const inicioMs = new Date(p.inicioAt).getTime();
+    if (!Number.isFinite(inicioMs)) continue;
 
+    const pagados = Number.isSafeInteger(p.diasPagados) && p.diasPagados >= 0 ? p.diasPagados : 0;
+    const transcurridos = Math.max(0, Math.floor((ahora - inicioMs) / DIA_MS));
+    const deberia = Math.min(transcurridos, tope);
     const user = byId(db.users, p.userId);
     if (!user) continue;
 
-    const dias = deberia - pagados;
-    const monto = (p.rentaDiariaCents || 0) * dias;
-    user.saldoCents += monto;
-    p.diasPagados = deberia;
-    p.ultimoPagoAt = now();
-    if (deberia >= tope) p.estado = "FINISHED";
+    if (deberia > pagados) {
+      const dias = deberia - pagados;
+      const monto = rentaDiariaCents * dias;
+      if (!Number.isSafeInteger(monto) || !Number.isSafeInteger(user.saldoCents + monto)) continue;
+      user.saldoCents += monto;
+      p.diasPagados = deberia;
+      p.ultimoPagoAt = now();
+      db.adjustments.unshift({
+        id: id(), userId: user.id, montoCents: monto, tipo: "CREDIT",
+        motivo: "Rendimiento diario × " + dias + " · " + (p.nombre || p.alquilerId),
+        ref: p.id, createdAt: now()
+      });
+      cambio = true;
+    }
 
-    db.adjustments.unshift({
-      id: id(), userId: user.id, montoCents: monto, tipo: "CREDIT",
-      motivo: "Rendimiento diario × " + dias + " · " + (p.nombre || p.alquilerId),
-      ref: p.id, createdAt: now()
-    });
-    cambio = true;
+    if (deberia >= tope && p.estado !== "FINISHED") {
+      p.estado = "FINISHED";
+      cambio = true;
+    }
+    // Los ciclos FINISHED existentes todavía no incluían esta devolución.
+    // La marca y el movimiento persistidos juntos hacen que sea idempotente.
+    if (p.estado === "FINISHED" && !p.capitalDevuelto) {
+      const capital = Number.isSafeInteger(p.montoCents) && p.montoCents > 0 ? p.montoCents : 0;
+      if (capital > 0 && Number.isSafeInteger(user.saldoCents + capital)) {
+        user.saldoCents += capital;
+        db.adjustments.unshift({
+          id: id(), userId: user.id, montoCents: capital, tipo: "CREDIT",
+          motivo: "Devolución del valor del equipo al cierre · " + (p.nombre || p.alquilerId),
+          ref: p.id + ":capital", createdAt: now()
+        });
+        p.capitalDevuelto = true;
+        cambio = true;
+      }
+    }
   }
   if (cambio) persist();
 }
