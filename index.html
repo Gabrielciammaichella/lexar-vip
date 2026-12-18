@@ -76,7 +76,7 @@
       <div class="cb"><h3>${p.nombre}</h3>
         <div class="kv"><span>Valor del equipo</span><b>${pesos(p.aporte)}</b></div>
         <div class="kv cycle"><span>Ciclo</span><b>${p.dias} días</b><div class="cycle-track" role="progressbar" aria-label="Duración del ciclo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.round(p.dias))}"><i class="cycle-fill" style="width:${Math.min(100,Math.round(p.dias))}%"></i></div></div>
-        <div class="kv g"><span>Rendimiento diario</span><b><span class="count-value" data-count="${p.rentaDiaria}" data-prefix="+ $ ">${pesos(p.rentaDiaria)}</span></b></div>
+        <div class="kv g"><span>Rendimiento diario</span><b class="package-yield-value"><span class="count-value" data-count="${p.rentaDiaria}" data-prefix="+ $ ">${pesos(p.rentaDiaria)}</span></b></div>
         <div class="tot"><span>Total al cierre</span><b><span class="count-value" data-count="${totalAlquiler(p)}" data-prefix="$ ">${pesos(totalAlquiler(p))}</span></b></div>
         <a class="card-link" href="alquiler.html?id=${p.id}">Ver detalles</a>
       </div></article>`);
