@@ -1,0 +1,21 @@
+[Unit]
+Description=Lexarlift web application
+After=network.target
+
+[Service]
+Type=simple
+User=lexar
+Group=lexar
+WorkingDirectory=/opt/lexar-vip
+EnvironmentFile=/etc/lexar-vip.env
+ExecStart=/usr/bin/node /opt/lexar-vip/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/lexar-vip/storage
+
+[Install]
+WantedBy=multi-user.target

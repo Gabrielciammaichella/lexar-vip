@@ -1,5 +1,9 @@
 ﻿node_modules/
 .env
+.env.*
+!.env.example
+storage/db.json
+storage/sessions/
 storage/*.tmp
 *.tmp
 perfil-visual-backup.html

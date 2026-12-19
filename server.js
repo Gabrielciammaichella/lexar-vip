@@ -16,8 +16,8 @@ const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "change-this-passwor
 const SESSION_SECRET = process.env.SESSION_SECRET || "local-development-secret-change-me";
 const COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
 
-if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD)) {
-  throw new Error("En producción configurá SESSION_SECRET y ADMIN_PASSWORD.");
+if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD || !COOKIE_SECURE)) {
+  throw new Error("En producción configurá SESSION_SECRET, ADMIN_PASSWORD y COOKIE_SECURE=true.");
 }
 if (!process.env.ADMIN_PASSWORD) console.warn("[aviso] Falta ADMIN_PASSWORD en .env: se usa la contraseña de ejemplo.");
 if (ADMIN_PASSWORD === "change-this-password") console.warn("[aviso] Estás usando la contraseña de ejemplo. Cambiala en .env.");
@@ -91,6 +91,7 @@ const destinoSeguro = raw => {
 };
 
 app.disable("x-powered-by");
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(session({
   name: "lexar.sid", secret: SESSION_SECRET, resave: false, saveUninitialized: false,
