@@ -298,14 +298,25 @@ app.post("/api/depositos", requireAuth, (req, res) => {
   const deposit = { id: id(), userId: user.id, montoCents, metodo, referencia: String(req.body?.referencia || "").slice(0, 120), comprobante: null, estado: "PENDING", createdAt: now() };
   db.deposits.unshift(deposit); persist(); res.status(201).json(deposit);
 });
+const horarioRetiros = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Argentina/Buenos_Aires", weekday: "short", hour: "2-digit", hourCycle: "h23"
+});
+function retirosEnHorario(fecha = new Date()) {
+  const partes = Object.fromEntries(horarioRetiros.formatToParts(fecha).map(p => [p.type, p.value]));
+  return ["Tue", "Wed", "Thu", "Fri"].includes(partes.weekday) && Number(partes.hour) >= 8 && Number(partes.hour) < 18;
+}
+app.get("/api/horario-retiros", (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ habilitado: retirosEnHorario() });
+});
 app.post("/api/retiros", requireAuth, (req, res) => {
   const user = getUser(req); if (!user) return fail(res, 401, "Usuario no encontrado");
+  if (!retirosEnHorario()) return fail(res, 403, "Retiros habilitados de martes a viernes de 08:00 a 18:00 (hora Argentina).");
   const montoCents = Math.round(Number(req.body?.monto) * 100);
   const cbu = String(req.body?.cbu || "").trim(); const titular = String(req.body?.titular || "").trim();
   if (!Number.isSafeInteger(montoCents) || montoCents < 10000) return fail(res, 400, "Monto inválido");
   if (!/^\d{22}$/.test(cbu) || !titular || titular.length > 100) return fail(res, 400, "CBU o titular inválido");
   if (user.saldoCents < montoCents) return fail(res, 409, "Saldo insuficiente");
-  const feeCents = Math.round(montoCents * 0.02);
+  const feeCents = Math.round(montoCents * 0.105);
   const withdrawal = { id: id(), userId: user.id, montoCents, feeCents, netoCents: montoCents - feeCents, cbu, titular, estado: "PENDING", createdAt: now() };
   user.saldoCents -= montoCents; db.withdrawals.unshift(withdrawal); persist(); res.status(201).json({ ...withdrawal, saldoCents: user.saldoCents });
 });

@@ -39,14 +39,15 @@ function pintarRet(){
   $("p-ret").innerHTML = RET.length ? RET.map(r => `
     <div class="item" id="it-${r.id}">
       <div class="ih"><div class="user">${r.usuario.nombreCompleto || r.usuario.email}<small>${r.usuario.email} · ${r.usuario.code}</small></div><span class="pill pend">Pendiente</span></div>
-      <div class="amt">${f(r.montoCents)}<small>NETO ${f(r.netoCents)}</small></div>
+      <div class="amt">${f(r.netoCents)}<small>NETO A RETIRAR</small></div>
       <div class="meta">
-        <div><span>Comisión 2%</span><b>${f(r.feeCents)}</b></div>
+        <div><span>Monto solicitado</span><b>${f(r.montoCents)}</b></div>
+        <div><span>Comisión ${r.montoCents > 0 ? (r.feeCents / r.montoCents * 100).toLocaleString("es-AR", { maximumFractionDigits: 2 }) : "0"}%</span><b>${f(r.feeCents)}</b></div>
         <div><span>Solicitado</span><b>${hace(r.createdAt)}</b></div>
         <div style="grid-column:1/-1"><span>CBU destino</span><b>${r.cbu} · ${r.titular}</b></div>
       </div>
       <div class="acts">
-        <button class="ok" data-accion="aprobar" data-id="${r.id}">Marcar pagado</button>
+        <button class="ok" data-accion="aprobar" data-id="${r.id}">Aprobar y marcar pagado</button>
         <button class="no" data-accion="motivo" data-id="${r.id}">Rechazar</button>
       </div>
       <div class="motivo" id="m-${r.id}">
