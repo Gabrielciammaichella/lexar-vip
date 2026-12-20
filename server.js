@@ -37,6 +37,7 @@ function readDb() {
       withdrawals: [],
       adjustments: [],
       purchases: [],
+      referrals: [],
       rentals: catalog.ALQUILERES.map(a => ({
         id: a.id, nombre: a.nombre, aporteCents: Math.round(a.aporte * 100),
         dias: a.dias, rentaDiariaCents: Math.round(a.rentaDiaria * 100), stock: a.stock, activo: true
@@ -66,6 +67,17 @@ for (const rental of catalogContext.window.ALQUILERES) {
 }
 if (catalogUpdated) writeDb(db);
 for (const user of db.users) { user.nombre ||= "Usuario"; user.apellido ||= ""; }
+if (!Array.isArray(db.referrals)) { db.referrals = []; writeDb(db); }
+const BONO_PCT = 0.05;
+const BONO_TOPE_CENTS = 0;
+const BONO_MIN_ALQUILER_CENTS = 0;
+const BONO_VENTANA_MS = 72 * 3600 * 1000;
+function calcularBonoCents(montoCents) {
+  if (!Number.isSafeInteger(montoCents) || montoCents < BONO_MIN_ALQUILER_CENTS) return 0;
+  const bono = Math.round(montoCents * BONO_PCT);
+  return BONO_TOPE_CENTS > 0 ? Math.min(bono, BONO_TOPE_CENTS) : bono;
+}
+const byCode = value => db.users.find(u => u.code === String(value || "").trim().toUpperCase());
 const persist = () => writeDb(db);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -137,13 +149,23 @@ app.post("/api/auth/registrar", (req, res) => {
   const apellido = String(req.body?.apellido || "").trim().replace(/\s+/g, " ");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
+  const ref = String(req.body?.ref || "").trim().toUpperCase();
   if (nombre.length < 2 || nombre.length > 80) return fail(res, 400, "Ingresa un nombre válido");
   if (apellido.length < 2 || apellido.length > 80) return fail(res, 400, "Ingresa un apellido válido");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail(res, 400, "Email inválido");
   if (password.length < 10 || password.length > 200) return fail(res, 400, "La contraseña debe tener al menos 10 caracteres");
   if (email === ADMIN_EMAIL || db.users.some(u => u.email.toLowerCase() === email)) return fail(res, 409, "Ese email ya está registrado");
-  const user = { id: id(), nombre, apellido, email, code: "LX" + crypto.randomBytes(4).toString("hex").toUpperCase(), password: hashPassword(password), saldoCents: 0, createdAt: now() };
-  db.users.push(user); persist();
+  const referrer = ref ? byCode(ref) : null;
+  const user = { id: id(), nombre, apellido, email, referredBy: referrer ? referrer.id : null, refAt: referrer ? now() : null, code: "LX" + crypto.randomBytes(4).toString("hex").toUpperCase(), password: hashPassword(password), saldoCents: 0, createdAt: now() };
+  db.users.push(user);
+  if (referrer) {
+    db.referrals.unshift({
+      id: id(), referrerId: referrer.id, referredId: user.id, codigo: referrer.code,
+      estado: "REGISTRADO", montoAlquilerCents: null, bonoCents: 0,
+      createdAt: now(), acreditadoAt: null, revertidoAt: null
+    });
+  }
+  persist();
   req.session.regenerate(err => {
     if (err) return fail(res, 500, "No se pudo iniciar la sesión");
     req.session.userId = user.id; req.session.admin = false;
@@ -299,7 +321,64 @@ app.post("/api/compras", requireAuth, (req, res) => {
     dias: rental.dias, diasPagados: 0, inicioAt: now(), ultimoPagoAt: null,
     estado: "ACTIVE", createdAt: now()
   };
-  db.purchases.unshift(purchase); persist(); res.status(201).json({ compra: purchase, saldoCents: user.saldoCents });
+  const primeraCompra = !db.purchases.some(p => p.userId === user.id);
+  db.purchases.unshift(purchase);
+  const bonoCents = calcularBonoCents(purchase.montoCents);
+  if (primeraCompra && user.referredBy && bonoCents > 0) {
+    const referido = db.referrals.find(r => r.referredId === user.id && r.estado === "REGISTRADO");
+    const referrer = referido ? byId(db.users, referido.referrerId) : null;
+    if (referido && referrer) {
+      referrer.saldoCents += bonoCents;
+      referido.estado = "ACREDITADO";
+      referido.montoAlquilerCents = purchase.montoCents;
+      referido.bonoCents = bonoCents;
+      referido.acreditadoAt = now();
+      db.adjustments.unshift({
+        id: id(), userId: referrer.id, montoCents: bonoCents, tipo: "CREDIT",
+        motivo: "Bono por activación de invitado · " + (purchase.nombre || purchase.alquilerId),
+        ref: referido.id, createdAt: now()
+      });
+    }
+  }
+  persist(); res.status(201).json({ compra: purchase, saldoCents: user.saldoCents });
+});
+
+app.get("/api/referidos", requireAuth, (req, res) => {
+  const user = getUser(req);
+  if (!user) return fail(res, 401, "Usuario no encontrado");
+  const items = db.referrals.filter(r => r.referrerId === user.id);
+  res.json({
+    codigo: user.code, topeCents: BONO_TOPE_CENTS, minAlquilerCents: BONO_MIN_ALQUILER_CENTS,
+    stats: {
+      registrados: items.length,
+      activados: items.filter(r => r.estado !== "REGISTRADO").length,
+      bonoCents: items.reduce((a, r) => a + (r.estado === "ACREDITADO" ? r.bonoCents : 0), 0)
+    },
+    items: items.slice(0, 50).map(r => {
+      const u = byId(db.users, r.referredId);
+      return {
+        id: r.id,
+        iniciales: u ? [u.nombre, u.apellido].filter(Boolean).map(p => p.trim()[0]).join("").slice(0, 2).toUpperCase() : "",
+        estado: r.estado, bonoCents: r.bonoCents || 0, createdAt: r.createdAt,
+        acreditadoAt: r.acreditadoAt || null,
+        revertible: r.estado === "ACREDITADO" && !!r.acreditadoAt && Date.now() - new Date(r.acreditadoAt).getTime() < BONO_VENTANA_MS
+      };
+    })
+  });
+});
+app.post("/api/admin/referidos/:id/revertir", requireAdmin, (req, res) => {
+  const r = byId(db.referrals, req.params.id);
+  if (!r || r.estado !== "ACREDITADO") return fail(res, 404, "Bono acreditado no encontrado");
+  const referrer = byId(db.users, r.referrerId);
+  if (!referrer) return fail(res, 404, "Usuario no encontrado");
+  referrer.saldoCents -= r.bonoCents;
+  r.estado = "REVERTIDO"; r.revertidoAt = now();
+  db.adjustments.unshift({
+    id: id(), userId: referrer.id, montoCents: r.bonoCents, tipo: "DEBIT",
+    motivo: "Reversión de bono por activación", ref: r.id, createdAt: now()
+  });
+  persist();
+  res.json({ ok: true, saldoCents: referrer.saldoCents });
 });
 
 // ---- devengamiento diario de ciclos ----

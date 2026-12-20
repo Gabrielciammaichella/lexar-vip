@@ -5,6 +5,7 @@
 <title>Mi perfil · Lexarlift VIP</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="referidos.css">
 <style>
 :root{--header-h:64px}
 .profile-top{position:fixed;inset:0 0 auto;height:var(--header-h);width:100%;max-width:720px;margin:0 auto;padding:0 18px;background:rgba(10,10,10,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);z-index:12}
@@ -62,6 +63,22 @@
   </section>
   <section class="profile-data reveal-card" aria-label="Datos de la cuenta"><dl><div><dt>Nombre completo</dt><dd id="data-name">—</dd></div><div><dt>Correo electrónico</dt><dd id="email">—</dd></div><div><dt>Fecha de alta</dt><dd id="created">—</dd></div></dl></section>
   <nav class="profile-actions" aria-label="Acciones de catálogo"><a href="index.html">Ver catálogo</a><a href="index.html#filtros">Explorar equipos</a></nav>
+  <section class="profile-panel refs-panel" id="referidos" aria-label="Invitar y ganar">
+    <h2 class="section-title">Invitá y ganá</h2>
+    <p class="panel-note">5% del primer alquiler de tu invitado, acreditado en tu saldo. Un solo nivel.</p>
+    <div class="ref-code-row">
+      <code class="ref-code" id="ref-code">—</code>
+      <button class="ref-btn" id="ref-copy" type="button">Copiar</button>
+      <button class="ref-btn" id="ref-share" type="button">Compartir</button>
+    </div>
+    <div class="ref-stats">
+      <div><span>Registrados</span><b id="ref-stat-reg">0</b></div>
+      <div><span>Activados</span><b id="ref-stat-act">0</b></div>
+      <div><span>Ganado</span><b class="g" id="ref-stat-bono">$ 0</b></div>
+    </div>
+    <ul class="ref-list" id="ref-list"></ul>
+    <p class="ref-empty" id="ref-empty" hidden>Todavía no invitaste a nadie. Compartí tu código y empezá.</p>
+  </section>
   <div class="profile-sections">
     <section class="profile-panel deposit-panel" id="depositar"><h2 class="section-title">Depositar saldo</h2><p class="panel-note">Completa los datos para enviar tu solicitud.</p><form class="profile-form" id="deposit-form">
       <label for="deposit-amount">Monto en pesos</label><span class="amount-wrap"><span class="currency-prefix">$</span><input id="deposit-amount" name="monto" type="number" min="100" step="1" placeholder="Ingresa un monto" required></span>
@@ -170,5 +187,6 @@ submitForm("withdraw-form","withdraw-status","/api/retiros",v=>({monto:v.monto,c
 }
 .btn-wa:active { transform: scale(0.985); }
 </style>
+<script src="referidos.js"></script>
 </body>
 </html>

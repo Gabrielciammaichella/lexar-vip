@@ -14,7 +14,7 @@
     <div class="ticker-group"><span>CICLO ACTIVO <b>03</b></span><i>·</i><span>PAGO EN <b>24H</b></span><i>·</i><span>NODO <b>4</b> DISPONIBLE</span><i>·</i><span>RENDIMIENTO ACREDITADO</span><i>·</i></div>
     <div class="ticker-group" aria-hidden="true"><span>CICLO ACTIVO <b>03</b></span><i>·</i><span>PAGO EN <b>24H</b></span><i>·</i><span>NODO <b>4</b> DISPONIBLE</span><i>·</i><span>RENDIMIENTO ACREDITADO</span><i>·</i></div>
   </div></div>
-  <nav class="account-quick" aria-label="Accesos de cuenta"><a href="ingresar.html?next=%2Fperfil.html%23activity" data-account-section="activity"><span>01</span>Actividad</a><a href="ingresar.html?next=%2Fperfil.html%23depositar" data-account-section="depositar"><span>02</span>Depositar saldo</a><a href="ingresar.html?next=%2Fperfil.html%23retirar" data-account-section="retirar"><span>03</span>Retirar</a></nav>
+  <nav class="account-quick" aria-label="Accesos de cuenta"><a href="ingresar.html?next=%2Fperfil.html%23activity" data-account-section="activity"><span>01</span>Actividad</a><a href="ingresar.html?next=%2Fperfil.html%23depositar" data-account-section="depositar"><span>02</span>Depositar saldo</a><a href="ingresar.html?next=%2Fperfil.html%23retirar" data-account-section="retirar"><span>03</span>Retirar</a><a href="ingresar.html?next=%2Fperfil.html%23referidos" data-account-section="referidos"><span>04</span>Invitá y ganá</a></nav>
   <section class="head" id="hero">
     <div class="lbl">Equipos de cómputo · ciclo de 100 días</div>
     <h1><span class="h1-line">Accede a equipos de</span><span class="h1-line">cómputo. Obtén</span><span class="h1-line"><em>rendimiento diario.</em></span></h1>
@@ -98,4 +98,5 @@
   stickyObserver.observe(hero);stickyObserver.observe(footer);
   const heroMotion=new IntersectionObserver(entries=>entries.forEach(entry=>hero.classList.toggle("is-in-view",entry.isIntersecting)),{threshold:0});heroMotion.observe(hero);
 </script>
+<script src="referidos.js"></script>
 </body></html>
