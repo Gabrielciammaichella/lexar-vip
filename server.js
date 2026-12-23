@@ -62,11 +62,12 @@ for (const rental of catalogContext.window.ALQUILERES) {
   if (existing) {
     // Actualiza solo las tarifas anteriores de estos equipos. Los ciclos ya comprados conservan sus valores.
     const anteriores = {
-      "gpu-4060ti-alquiler1": [3950000, 900000],
-      "gpu-4070-n3": [6850000, 1300000]
+      "gpu-4060ti-alquiler1": [[3950000, 900000], [2150000, 190000]],
+      "gpu-4070-n3": [[6850000, 1300000], [4800000, 438800]],
+      "ram-64-n2": [[12000000, 2500000]]
     };
-    const anterior = anteriores[rental.id];
-    if (anterior && existing.aporteCents === anterior[0] && existing.rentaDiariaCents === anterior[1]) {
+    const versiones = anteriores[rental.id] || [];
+    if (versiones.some(([aporte, renta]) => existing.aporteCents === aporte && existing.rentaDiariaCents === renta)) {
       existing.aporteCents = Math.round(rental.aporte * 100);
       existing.rentaDiariaCents = Math.round(rental.rentaDiaria * 100);
       catalogUpdated = true;
