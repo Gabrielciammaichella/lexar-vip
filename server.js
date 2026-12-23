@@ -58,7 +58,21 @@ const catalogContext = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data/alquileres.js"), "utf8"), catalogContext);
 let catalogUpdated = false;
 for (const rental of catalogContext.window.ALQUILERES) {
-  if (db.rentals.some(existing => existing.id === rental.id)) continue;
+  const existing = db.rentals.find(item => item.id === rental.id);
+  if (existing) {
+    // Actualiza solo las tarifas anteriores de estos equipos. Los ciclos ya comprados conservan sus valores.
+    const anteriores = {
+      "gpu-4060ti-alquiler1": [3950000, 900000],
+      "gpu-4070-n3": [6850000, 1300000]
+    };
+    const anterior = anteriores[rental.id];
+    if (anterior && existing.aporteCents === anterior[0] && existing.rentaDiariaCents === anterior[1]) {
+      existing.aporteCents = Math.round(rental.aporte * 100);
+      existing.rentaDiariaCents = Math.round(rental.rentaDiaria * 100);
+      catalogUpdated = true;
+    }
+    continue;
+  }
   db.rentals.push({
     id: rental.id, nombre: rental.nombre, aporteCents: Math.round(rental.aporte * 100),
     dias: rental.dias, rentaDiariaCents: Math.round(rental.rentaDiaria * 100), stock: rental.stock, activo: true
