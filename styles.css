@@ -2,10 +2,10 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .home-page,.profile-page{position:relative;isolation:isolate}
-.home-page::before,.profile-page::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 28%,rgba(216,255,62,.09),transparent 34%),radial-gradient(ellipse at 82% 64%,rgba(103,232,249,.07),transparent 32%);animation:ambient-glow 22s ease-in-out infinite alternate}
-.home-page::after,.profile-page::after{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;opacity:.2;background-image:radial-gradient(circle,rgba(216,255,62,.7) 1px,transparent 1.5px),radial-gradient(circle,rgba(103,232,249,.55) 1px,transparent 1.5px);background-size:83px 83px,127px 127px;background-position:0 0,31px 47px;animation:ambient-particles 34s linear infinite}
-@keyframes ambient-glow{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1%,1%,0) scale(1.08)}}
-@keyframes ambient-particles{from{transform:translate3d(0,0,0)}to{transform:translate3d(6%,3%,0)}}
+.home-page::before,.profile-page::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 28%,rgba(216,255,62,.14),transparent 34%),radial-gradient(ellipse at 82% 64%,rgba(103,232,249,.11),transparent 32%);animation:ambient-glow 15s ease-in-out infinite alternate}
+.home-page::after,.profile-page::after{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;opacity:.34;background-image:radial-gradient(circle,rgba(216,255,62,.8) 1.2px,transparent 1.7px),radial-gradient(circle,rgba(103,232,249,.72) 1px,transparent 1.6px),radial-gradient(ellipse at 18% 30%,rgba(216,255,62,.075),transparent 38%),radial-gradient(ellipse at 78% 70%,rgba(103,232,249,.07),transparent 36%);background-size:83px 83px,127px 127px,auto,auto;background-position:0 0,31px 47px,0 0,0 0;animation:ambient-particles 23s ease-in-out infinite alternate}
+@keyframes ambient-glow{from{transform:translate3d(-2%,-1%,0) scale(.98)}to{transform:translate3d(2%,1%,0) scale(1.1)}}
+@keyframes ambient-particles{from{transform:translate3d(-2%,1%,0)}to{transform:translate3d(5%,-3%,0)}}
 a{color:inherit}
 .shell{max-width:430px;margin:0 auto;min-height:100vh;padding-bottom:78px}
 .mono{font-family:'JetBrains Mono',monospace}
