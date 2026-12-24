@@ -111,21 +111,24 @@
     const aviso=document.getElementById("ref-welcome");
     const claveVisto="lexarlift-ref-welcome-dia";
     const fecha=new Date(),hoy=[fecha.getFullYear(),String(fecha.getMonth()+1).padStart(2,"0"),String(fecha.getDate()).padStart(2,"0")].join("-");
-    try{if(localStorage.getItem(claveVisto)===hoy)return}catch{}
+    let mostrarPopup=true;
+    try{const nuevoLogin=sessionStorage.getItem("lexarlift-ref-login")==="1";sessionStorage.removeItem("lexarlift-ref-login");mostrarPopup=nuevoLogin||localStorage.getItem(claveVisto)!==hoy}catch{}
     try{
       const response=await fetch("/api/referidos");
       if(!response.ok)return;
       const data=await response.json(),paquete=(data.paqueteInicialCents||2150000)/100,pct=(data.bonoPct||0.05)*100,bono=Math.round(paquete*data.bonoPct);
       const pesos=n=>"$"+new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(n);
-      document.getElementById("ref-welcome-title").innerHTML="Tu invitado activa, vos ganás <em>"+pct.toLocaleString("es-AR")+"%</em>";
-      document.getElementById("ref-welcome-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
       document.getElementById("ref-sticky-title").innerHTML="Tu invitado activa, vos ganás <em>"+pct.toLocaleString("es-AR")+"%</em>";
       document.getElementById("ref-sticky-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
-      aviso.hidden=false;
       document.getElementById("ref-sticky").hidden=false;
-      document.body.classList.add("welcome-open");
-      try{localStorage.setItem(claveVisto,hoy)}catch{}
-      document.getElementById("ref-welcome-close").focus();
+      if(mostrarPopup){
+        document.getElementById("ref-welcome-title").innerHTML="Tu invitado activa, vos ganás <em>"+pct.toLocaleString("es-AR")+"%</em>";
+        document.getElementById("ref-welcome-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
+        aviso.hidden=false;
+        document.body.classList.add("welcome-open");
+        try{localStorage.setItem(claveVisto,hoy)}catch{}
+        document.getElementById("ref-welcome-close").focus();
+      }
     }catch{}
   }
   function cerrarAvisoReferidos(){document.getElementById("ref-welcome").hidden=true;document.body.classList.remove("welcome-open")}

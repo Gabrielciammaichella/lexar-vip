@@ -57,6 +57,7 @@ form.addEventListener("submit", async e => {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(data.error || "No se pudo ingresar");
     if (registro) window.Referidos.limpiar();
+    if (!nextParam.startsWith("/admin")) { try { sessionStorage.setItem("lexarlift-ref-login", "1"); } catch {} }
     location.href = data.redirect || "/index.html";
   } catch (x) {
     err.textContent = x.message;
