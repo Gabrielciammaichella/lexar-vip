@@ -109,6 +109,9 @@
 
   async function mostrarAvisoReferidos(){
     const aviso=document.getElementById("ref-welcome");
+    const claveVisto="lexarlift-ref-welcome-dia";
+    const fecha=new Date(),hoy=[fecha.getFullYear(),String(fecha.getMonth()+1).padStart(2,"0"),String(fecha.getDate()).padStart(2,"0")].join("-");
+    try{if(localStorage.getItem(claveVisto)===hoy)return}catch{}
     try{
       const response=await fetch("/api/referidos");
       if(!response.ok)return;
@@ -121,6 +124,7 @@
       aviso.hidden=false;
       document.getElementById("ref-sticky").hidden=false;
       document.body.classList.add("welcome-open");
+      try{localStorage.setItem(claveVisto,hoy)}catch{}
       document.getElementById("ref-welcome-close").focus();
     }catch{}
   }
