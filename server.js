@@ -318,14 +318,14 @@ const horarioRetiros = new Intl.DateTimeFormat("en-US", {
 });
 function retirosEnHorario(fecha = new Date()) {
   const partes = Object.fromEntries(horarioRetiros.formatToParts(fecha).map(p => [p.type, p.value]));
-  return ["Tue", "Wed", "Thu", "Fri"].includes(partes.weekday) && Number(partes.hour) >= 8 && Number(partes.hour) < 18;
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].includes(partes.weekday) && Number(partes.hour) >= 8 && Number(partes.hour) < 18;
 }
 app.get("/api/horario-retiros", (_req, res) => {
   res.set("Cache-Control", "no-store").json({ habilitado: retirosEnHorario() });
 });
 app.post("/api/retiros", requireAuth, (req, res) => {
   const user = getUser(req); if (!user) return fail(res, 401, "Usuario no encontrado");
-  if (!retirosEnHorario()) return fail(res, 403, "Retiros habilitados de martes a viernes de 08:00 a 18:00 (hora Argentina).");
+  if (!retirosEnHorario()) return fail(res, 403, "Retiros habilitados de lunes a sábados de 08:00 a 18:00 (hora Argentina).");
   const montoCents = Math.round(Number(req.body?.monto) * 100);
   const cbu = String(req.body?.cbu || "").trim(); const titular = String(req.body?.titular || "").trim();
   if (!Number.isSafeInteger(montoCents) || montoCents < 10000) return fail(res, 400, "Monto inválido");

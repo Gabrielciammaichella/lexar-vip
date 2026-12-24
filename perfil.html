@@ -97,7 +97,7 @@
       <label for="withdraw-amount">Monto en pesos</label><span class="amount-wrap"><span class="currency-prefix">$</span><input id="withdraw-amount" name="monto" type="number" min="100" step="1" placeholder="Ingresa un monto" required></span>
       <label for="withdraw-owner">Titular de la cuenta</label><input id="withdraw-owner" name="titular" maxlength="100" autocomplete="name" placeholder="Nombre y apellido" required>
       <label for="withdraw-cbu">CBU de 22 dígitos</label><input id="withdraw-cbu" name="cbu" inputmode="numeric" pattern="[0-9]{22}" minlength="22" maxlength="22" placeholder="0000000000000000000000" required>
-      <p class="form-hint">Se aplica una comisión del 10,5%. El retiro se descuenta al enviar la solicitud.</p><p class="form-hint" id="withdraw-hours" aria-live="polite">Retiros de martes a viernes de 08:00 a 18:00 (hora Argentina).</p><button class="submit-button" type="submit" disabled>Solicitar retiro</button><p class="form-status" id="withdraw-status" aria-live="polite"></p>
+      <p class="form-hint">Se aplica una comisión del 10,5%. El retiro se descuenta al enviar la solicitud.</p><p class="form-hint" id="withdraw-hours" aria-live="polite">Retiros de lunes a sábados de 08:00 a 18:00 (hora Argentina).</p><button class="submit-button" type="submit" disabled>Solicitar retiro</button><p class="form-status" id="withdraw-status" aria-live="polite"></p>
     </form></section>
     <section class="profile-panel cycle-panel" id="ciclos"><h2 class="section-title">Mis ciclos</h2><p class="panel-note">Consulta el estado de cada alquiler, los días acreditados y el rendimiento acumulado.</p><div class="cycle-list" id="cycle-list" aria-live="polite"><p class="cycle-empty">Cargando ciclos…</p></div></section>
     <section class="profile-panel activity-panel" id="activity"><h2 class="section-title">Actividad</h2><p class="panel-note">Depósitos, retiros, alquileres y acreditaciones recientes.</p><div class="activity-list" id="activity-list" aria-live="polite"><p class="empty-activity">Cargando actividad…</p></div></section>
@@ -170,7 +170,7 @@ async function actualizarHorarioRetiros(){
     const response=await fetch("/api/horario-retiros",{cache:"no-store"});
     if(!response.ok)throw new Error("Horario no disponible");
     retirosAbiertos=(await response.json()).habilitado===true;
-    texto.textContent=(retirosAbiertos?"Retiros habilitados. ":"Fuera de horario. ")+"Martes a viernes de 08:00 a 18:00 (hora Argentina).";
+    texto.textContent=(retirosAbiertos?"Retiros habilitados. ":"Fuera de horario. ")+"Lunes a sábados de 08:00 a 18:00 (hora Argentina).";
   }catch{
     retirosAbiertos=false;
     texto.textContent="No se pudo consultar el horario de retiros. Intentá nuevamente en unos segundos.";
