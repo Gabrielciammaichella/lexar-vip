@@ -15,14 +15,15 @@
     <div class="ticker-group" aria-hidden="true"><span>CICLO ACTIVO <b>03</b></span><i>·</i><span>PAGO EN <b>24H</b></span><i>·</i><span>NODO <b>4</b> DISPONIBLE</span><i>·</i><span>RENDIMIENTO ACREDITADO</span><i>·</i></div>
   </div></div>
   <nav class="account-quick" aria-label="Accesos de cuenta"><a href="ingresar.html?next=%2Fperfil.html%23activity" data-account-section="activity"><span>01</span>Actividad</a><a href="ingresar.html?next=%2Fperfil.html%23depositar" data-account-section="depositar"><span>02</span>Depositar saldo</a><a href="ingresar.html?next=%2Fperfil.html%23retirar" data-account-section="retirar"><span>03</span>Retirar</a><a href="ingresar.html?next=%2Fperfil.html%23referidos" data-account-section="referidos"><span>04</span>Mi equipo</a><a href="ingresar.html?next=%2Fperfil.html%23como-funciona" data-account-section="como-funciona"><span>05</span>Cómo funciona</a></nav>
-  <aside class="ref-welcome" id="ref-welcome" aria-labelledby="ref-welcome-title" hidden>
-    <div class="ref-welcome-copy"><span class="lbl">Beneficio por referidos · un nivel</span>
+  <div class="ref-welcome" id="ref-welcome" role="dialog" aria-modal="true" aria-labelledby="ref-welcome-title" aria-describedby="ref-welcome-example" hidden>
+    <section class="ref-welcome-card">
+      <span class="lbl">Beneficio por referidos · un nivel</span>
       <h2 id="ref-welcome-title">Tu invitado activa, vos ganás <em>5%</em></h2>
       <p id="ref-welcome-example">Del primer paquete de $21.500, recibís $1.075 cuando se activa.</p>
-    </div>
-    <a href="perfil.html#referidos" id="ref-welcome-link">Ver mi equipo</a>
-    <button type="button" class="ref-welcome-close" id="ref-welcome-close" aria-label="Cerrar aviso">×</button>
-  </aside>
+      <a href="perfil.html#referidos" id="ref-welcome-link">Ver mi equipo</a>
+      <button type="button" class="ref-welcome-close" id="ref-welcome-close" aria-label="Cerrar aviso">×</button>
+    </section>
+  </div>
   <section class="head" id="hero">
     <div class="lbl">Equipos de cómputo · ciclo de 100 días</div>
     <h1><span class="h1-line">Accede a equipos de</span><span class="h1-line">cómputo. Obtén</span><span class="h1-line"><em>rendimiento diario.</em></span></h1>
@@ -108,9 +109,14 @@
       document.getElementById("ref-welcome-title").innerHTML="Tu invitado activa, vos ganás <em>"+pct.toLocaleString("es-AR")+"%</em>";
       document.getElementById("ref-welcome-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
       aviso.hidden=false;
+      document.body.classList.add("welcome-open");
+      document.getElementById("ref-welcome-close").focus();
     }catch{}
   }
-  document.getElementById("ref-welcome-close").addEventListener("click",()=>{document.getElementById("ref-welcome").hidden=true});
+  function cerrarAvisoReferidos(){document.getElementById("ref-welcome").hidden=true;document.body.classList.remove("welcome-open")}
+  document.getElementById("ref-welcome-close").addEventListener("click",cerrarAvisoReferidos);
+  document.getElementById("ref-welcome").addEventListener("click",event=>{if(event.target===event.currentTarget)cerrarAvisoReferidos()});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("ref-welcome").hidden)cerrarAvisoReferidos()});
   async function loadHomeCycles(){const section=document.getElementById("home-cycles"),list=document.getElementById("home-cycle-list");try{const response=await fetch("/api/mis-ciclos");if(!response.ok)return;const cycles=await response.json();if(!cycles.length){section.hidden=true;return}section.hidden=false;window.renderCycleCards(list,cycles,{detailLinks:true})}catch{}}
   setInterval(loadHomeCycles,60000);
   const sticky=document.getElementById("sticky-cta"),hero=document.getElementById("hero"),footer=document.getElementById("footer-note");
