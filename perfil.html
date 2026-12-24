@@ -26,7 +26,7 @@
 .profile-data{margin:0 0 16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .profile-data dl{display:grid;gap:16px}.profile-data dl div{padding-bottom:16px;border-bottom:1px solid var(--line)}.profile-data dl div:last-child{padding:0;border:0}
 .profile-data dt{margin-bottom:4px;color:var(--text-dim);font-size:10px;letter-spacing:.14em;text-transform:uppercase}.profile-data dd{color:var(--text);font-size:15px;font-weight:500;overflow-wrap:anywhere;word-break:break-word}
-.profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 40px}
+.profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 24px}
 .profile-actions a{min-height:42px;display:flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.06em;text-align:center;text-decoration:none;text-transform:uppercase;transition:border-color var(--dur-micro) var(--ease-out),background var(--dur-micro) var(--ease-out)}
 .profile-actions a:hover,.profile-actions a:focus-visible{border-color:var(--accent);background:rgba(216,255,62,.04)}
 .profile-sections{display:grid;gap:22px}.profile-panel{padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);scroll-margin-top:calc(var(--header-h) + 16px)}.profile-panel.deposit-panel{margin-top:0}
@@ -45,6 +45,7 @@
 .payment-card .payment-open{margin-top:10px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--text-dim);font-size:9px;font-weight:700;cursor:pointer}.payment-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}.payment-overlay[hidden]{display:none}.payment-modal{width:min(100%,540px);max-height:calc(100vh - 36px);overflow:auto;padding:24px;border:1px solid rgba(216,255,62,.35);border-radius:18px;background:linear-gradient(145deg,#171a12,#101010 55%);box-shadow:0 24px 90px rgba(0,0,0,.65),0 0 36px rgba(216,255,62,.08)}.payment-modal-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.payment-modal-kicker{color:var(--text-dim);font:10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}.payment-modal-close{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#151515;color:var(--text-dim);font-size:10px;font-weight:700;cursor:pointer}.payment-modal-status{display:inline-flex;align-items:center;gap:8px;margin-bottom:11px;color:#67E8F9;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.payment-modal-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#67E8F9;box-shadow:0 0 12px rgba(103,232,249,.7);animation:status-pulse 1.2s infinite}.payment-modal-status.approved{color:var(--accent)}.payment-modal-status.approved::before{background:var(--accent);box-shadow:0 0 12px var(--accent-glow);animation:none}.payment-modal-status.rejected{color:var(--danger)}.payment-modal-status.rejected::before{background:var(--danger);box-shadow:none;animation:none}.payment-modal h2{margin-bottom:9px;font:30px Anton,sans-serif;letter-spacing:.01em;text-transform:uppercase}.payment-modal-description{max-width:440px;color:var(--text-dim);font-size:12px;line-height:1.6}.payment-summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;padding:15px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2)}.payment-summary div{min-width:0}.payment-summary span{display:block;margin-bottom:5px;color:var(--text-dim);font-size:8px;letter-spacing:.1em;text-transform:uppercase}.payment-summary strong{display:block;overflow-wrap:anywhere;color:var(--text);font:600 12px 'JetBrains Mono',monospace}.payment-summary .payment-summary-amount{color:var(--accent);font-size:18px}.payment-modal .payment-track{height:7px;margin:18px 0 16px}.payment-modal .payment-timeline{gap:12px;font-size:11px}.payment-modal .payment-step::before{width:9px;height:9px;flex-basis:9px}.payment-modal .payment-date{margin-top:17px;padding-top:12px;border-top:1px solid var(--line);font-size:10px}.payment-modal-action{width:100%;margin-top:20px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#171717;color:var(--text);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.payment-modal-action:hover{border-color:var(--accent);color:var(--accent)}body.payment-modal-open{overflow:hidden}@media(max-width:480px){.payment-modal{padding:20px}.payment-modal h2{font-size:26px}.payment-summary{gap:10px;padding:12px}}
 .form-hint{margin-top:-7px;color:var(--text-dim);font-size:11px;line-height:1.45}
 .activity-list{display:grid}.activity-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.activity-item:first-child{padding-top:0}.activity-item:last-child{padding-bottom:0;border-bottom:0}.activity-item strong{display:block;margin-bottom:4px;color:var(--text);font-size:11px;text-transform:uppercase}.activity-item small{color:var(--text-dim);font:9px 'JetBrains Mono',monospace}.activity-item .activity-amount{color:var(--text);font:11px 'JetBrains Mono',monospace;white-space:nowrap;text-align:right}.activity-item .activity-state{display:block;margin-top:4px;color:var(--text-dim);font-size:8px;letter-spacing:.08em;text-transform:uppercase}.empty-activity{padding:8px 0;color:var(--text-dim);font-size:11px}
+.how-panel{grid-column:1/-1}.how-steps{display:grid;gap:12px;list-style:none;counter-reset:how;padding:0}.how-steps li{position:relative;display:grid;gap:4px;padding:12px 12px 12px 42px;border:1px solid var(--line);border-radius:10px;background:#101010;counter-increment:how}.how-steps li::before{content:counter(how,decimal-leading-zero);position:absolute;left:12px;top:13px;color:var(--accent);font:10px 'JetBrains Mono',monospace}.how-steps b{font-size:11px;text-transform:uppercase}.how-steps span{color:var(--text-dim);font-size:11px;line-height:1.5}
 .cycle-panel{grid-column:1/-1}.cycle-list{display:grid;gap:12px}.cycle-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:#101010}.cycle-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.cycle-name{color:var(--text);font-size:12px;font-weight:800;text-transform:uppercase}.cycle-badge{flex:0 0 auto;padding:4px 7px;border:1px solid rgba(216,255,62,.4);border-radius:999px;color:var(--accent);font:9px 'JetBrains Mono',monospace;text-transform:uppercase}.cycle-badge.finished{border-color:var(--line);color:var(--text-dim)}.cycle-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}.cycle-stat span{display:block;margin-bottom:4px;color:var(--text-dim);font-size:9px;letter-spacing:.08em;text-transform:uppercase}.cycle-stat strong{color:var(--text);font:11px 'JetBrains Mono',monospace}.cycle-stat .cycle-yield{color:var(--accent)}.cycle-progress{height:5px;margin:13px 0 8px;overflow:hidden;border-radius:999px;background:#292929}.cycle-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .4s ease}.cycle-foot{color:var(--text-dim);font:9px 'JetBrains Mono',monospace;line-height:1.5}.cycle-empty{padding:8px 0;color:var(--text-dim);font-size:11px}
 .logout-link{position:relative;display:block;width:max-content;max-width:100%;margin:24px auto 0;padding:22px 4px 0;border-top:1px solid var(--line);color:var(--text-dim);font-size:13px;text-align:center;text-decoration:none;text-transform:uppercase}.logout-link::after{content:"";position:absolute;left:50%;bottom:-3px;width:0;height:1px;background:var(--text-dim);transform:translateX(-50%);transition:width 180ms ease-out}.logout-link:hover::after,.logout-link:focus-visible::after{width:100%}
 .reveal-card{opacity:0;transform:translateY(14px);animation:profile-enter 320ms var(--ease-out) forwards}.identity-card.reveal-card{animation-delay:0ms}.profile-data.reveal-card{animation-delay:80ms}@keyframes profile-enter{to{opacity:1;transform:translateY(0)}}
@@ -52,7 +53,7 @@
 @media(max-width:380px){.identity-card{padding:15px}.profile-data,.profile-panel{padding:16px}.balance-amount{font-size:34px}.balance-amount .currency{font-size:19px}.deposit-shortcut{padding:0 12px}.identity-row{gap:11px}}
 </style>
 </head>
-<body>
+<body class="profile-page">
 <header class="top profile-top"><a class="logo" href="index.html" aria-label="Lexarlift VIP"><span class="brand-name">Le<span class="lx">x<i></i></span>arlift</span><span class="vip-mark">VIP</span></a></header>
 <main class="profile">
   <section class="profile-intro"><h1>Mi perfil</h1><p>Información de tu cuenta, saldo y movimientos recientes.</p></section>
@@ -62,9 +63,11 @@
     </div>
   </section>
   <section class="profile-data reveal-card" aria-label="Datos de la cuenta"><dl><div><dt>Nombre completo</dt><dd id="data-name">—</dd></div><div><dt>Correo electrónico</dt><dd id="email">—</dd></div><div><dt>Fecha de alta</dt><dd id="created">—</dd></div></dl></section>
-  <nav class="profile-actions" aria-label="Acciones de catálogo"><a href="index.html">Ver catálogo</a><a href="index.html#filtros">Explorar equipos</a></nav>
-  <section class="profile-panel refs-panel" id="referidos" aria-label="Invitar y ganar">
-    <h2 class="section-title">Invitá y ganá</h2>
+  <nav class="profile-actions" aria-label="Secciones de cuenta"><a href="#referidos">Mi equipo</a><a href="#como-funciona">Cómo funciona</a><a href="index.html">Ver catálogo</a><a href="index.html#filtros">Explorar equipos</a></nav>
+  <div class="profile-sections">
+  <section class="profile-panel refs-panel" id="referidos" aria-label="Mi equipo">
+    <h2 class="section-title">Mi equipo</h2>
+    <p class="panel-note">Invitá personas y seguí sus activaciones y tus bonos.</p>
     <p class="panel-note">5% del primer alquiler de tu invitado, acreditado en tu saldo. Un solo nivel.</p>
     <div class="ref-code-row">
       <code class="ref-code" id="ref-code">—</code>
@@ -79,13 +82,22 @@
     <ul class="ref-list" id="ref-list"></ul>
     <p class="ref-empty" id="ref-empty" hidden>Todavía no invitaste a nadie. Compartí tu código y empezá.</p>
   </section>
-  <div class="profile-sections">
+    <section class="profile-panel how-panel" id="como-funciona" aria-labelledby="how-title">
+      <h2 class="section-title" id="how-title">Cómo funciona</h2>
+      <p class="panel-note">Guía rápida de las funciones principales de tu cuenta.</p>
+      <ol class="how-steps">
+        <li><b>Elegí un equipo</b><span>Revisá su valor, el ciclo y el rendimiento diario antes de iniciar.</span></li>
+        <li><b>Administrá tu saldo</b><span>Registrá depósitos para revisión. Los retiros se solicitan de lunes a sábado, de 08:00 a 18:00, hora argentina. Se aplica una comisión del 10,5%.</span></li>
+        <li><b>Seguí tus ciclos</b><span>Consultá en tu perfil los días del ciclo y los movimientos acreditados.</span></li>
+        <li><b>Armá tu equipo</b><span>Compartí tu código. Recibís el 5% del primer alquiler de cada invitado activado. Es un solo nivel.</span></li>
+      </ol>
+    </section>
     <section class="profile-panel deposit-panel" id="depositar"><h2 class="section-title">Depositar saldo</h2><p class="panel-note">Completa los datos para enviar tu solicitud.</p><form class="profile-form" id="deposit-form">
       <label for="deposit-amount">Monto en pesos</label><span class="amount-wrap"><span class="currency-prefix">$</span><input id="deposit-amount" name="monto" type="number" min="100" step="1" placeholder="Ingresa un monto" required></span>
       <div class="suggested-amounts" aria-label="Montos sugeridos"><button type="button" data-amount="10000">10.000</button><button type="button" data-amount="50000">50.000</button><button type="button" data-amount="100000">100.000</button></div>
       <label for="deposit-method">Método</label><span class="select-wrap"><select id="deposit-method" name="metodo" required><option value="Transferencia bancaria">Transferencia bancaria</option><option value="Mercado Pago">Mercado Pago</option></select></span>
       <label for="deposit-reference">Referencia o comprobante (opcional)</label><input id="deposit-reference" name="referencia" maxlength="120" placeholder="Número de operación">
-      <a id="deposit-cta" class="btn btn-primary btn-wa" href="https://wa.me/5491132302052" target="_blank" rel="noopener noreferrer">
+      <a id="deposit-cta" class="btn btn-primary btn-wa" href="https://wa.me/5493445623859" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/>
           <path d="M17.5 14.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.4.5-.6.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.4 4.2 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.6-.7 1.9-1.3.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3z"/>
@@ -155,7 +167,7 @@ function syncWa() {
       ' por ' + metodo + '. Mi código de usuario es ' + codigo + '.'
     : 'Hola, quiero coordinar un depósito. Mi código de usuario es ' + codigo + '.';
   document.querySelector('#deposit-cta').href =
-    'https://wa.me/5491132302052?text=' + encodeURIComponent(msg);
+    'https://wa.me/5493445623859?text=' + encodeURIComponent(msg);
 }
 document.querySelector('#deposit-amount').addEventListener('input', syncWa);
 document.querySelector('#deposit-method').addEventListener('change', syncWa);

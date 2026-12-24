@@ -374,7 +374,7 @@ app.get("/api/referidos", requireAuth, (req, res) => {
   if (!user) return fail(res, 401, "Usuario no encontrado");
   const items = db.referrals.filter(r => r.referrerId === user.id);
   res.json({
-    codigo: user.code, topeCents: BONO_TOPE_CENTS, minAlquilerCents: BONO_MIN_ALQUILER_CENTS,
+    codigo: user.code, bonoPct: BONO_PCT, paqueteInicialCents: db.rentals.find(x => x.id === "gpu-4060ti-alquiler1")?.aporteCents || 2150000, topeCents: BONO_TOPE_CENTS, minAlquilerCents: BONO_MIN_ALQUILER_CENTS,
     stats: {
       registrados: items.length,
       activados: items.filter(r => r.estado !== "REGISTRADO").length,
