@@ -96,6 +96,7 @@
       <label for="deposit-amount">Monto en pesos</label><span class="amount-wrap"><span class="currency-prefix">$</span><input id="deposit-amount" name="monto" type="number" min="100" step="1" placeholder="Ingresa un monto" required></span>
       <div class="suggested-amounts" aria-label="Montos sugeridos"><button type="button" data-amount="10000">10.000</button><button type="button" data-amount="50000">50.000</button><button type="button" data-amount="100000">100.000</button></div>
       <label for="deposit-method">Método</label><span class="select-wrap"><select id="deposit-method" name="metodo" required><option value="Transferencia bancaria">Transferencia bancaria</option><option value="Mercado Pago">Mercado Pago</option></select></span>
+      <div class="deposit-alias"><span class="lbl">Alias para transferir</span><div class="ref-code-row"><code class="ref-code" id="deposit-alias">lexarlift</code><button class="ref-btn" id="deposit-alias-copy" type="button">Copiar</button></div></div>
       <label for="deposit-reference">Referencia o comprobante (opcional)</label><input id="deposit-reference" name="referencia" maxlength="120" placeholder="Número de operación">
       <a id="deposit-cta" class="btn btn-primary btn-wa" href="https://wa.me/5493445623859" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
@@ -172,6 +173,7 @@ function syncWa() {
 document.querySelector('#deposit-amount').addEventListener('input', syncWa);
 document.querySelector('#deposit-method').addEventListener('change', syncWa);
 document.querySelector('#deposit-form').addEventListener('submit', event => event.preventDefault());
+document.getElementById("deposit-alias-copy").addEventListener("click",async event=>{const button=event.currentTarget;try{await navigator.clipboard.writeText(document.getElementById("deposit-alias").textContent.trim())}catch{const field=document.createElement("textarea");field.value=document.getElementById("deposit-alias").textContent.trim();field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove()}button.textContent="Copiado";button.classList.add("is-done");setTimeout(()=>{button.textContent="Copiar";button.classList.remove("is-done")},1600)});
 document.querySelectorAll('[data-amount]').forEach(button => button.addEventListener('click', syncWa));
 loadProfile().then(syncWa).catch(() => location.replace("ingresar.html"));
 syncWa();
