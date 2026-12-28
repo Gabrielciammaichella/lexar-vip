@@ -37,7 +37,7 @@
     <h1><span class="h1-line">Accede a equipos de</span><span class="h1-line">cómputo. Obtén</span><span class="h1-line"><em>rendimiento diario.</em></span></h1>
     <p>Selecciona un equipo con un ciclo definido y consulta sus condiciones de rendimiento antes de continuar.</p>
   </section>
-  <div class="chips" id="filtros"><button class="chip" aria-pressed="true" data-cat="Todas">Todas</button><button class="chip" aria-pressed="false" data-cat="GPU">GPU</button><button class="chip" aria-pressed="false" data-cat="CPU">CPU</button><button class="chip" aria-pressed="false" data-cat="Memoria">Memoria</button><button class="chip" aria-pressed="false" data-cat="Racks">Racks</button></div>
+  <div class="chips" id="filtros"><button class="chip" aria-pressed="true" data-cat="Todas">Todas</button><button class="chip" aria-pressed="false" data-cat="Oferta">Oferta</button><button class="chip" aria-pressed="false" data-cat="GPU">GPU</button><button class="chip" aria-pressed="false" data-cat="CPU">CPU</button><button class="chip" aria-pressed="false" data-cat="Memoria">Memoria</button><button class="chip" aria-pressed="false" data-cat="Racks">Racks</button></div>
   <main class="grid" id="grilla"></main>
   <section class="home-cycles" id="home-cycles" aria-labelledby="home-cycles-title" hidden><div class="lbl">Tu cuenta</div><h2 id="home-cycles-title">Tus ciclos</h2><p class="panel-note">Tus alquileres adquiridos, el estado de cada ciclo y el rendimiento acumulado.</p><div class="cycle-list" id="home-cycle-list" aria-live="polite"></div></section>
   <footer class="note" id="footer-note">El rendimiento se acredita cada 24 horas sobre el valor del equipo. Al finalizar el ciclo, se acredita además el valor de compra.</footer>
@@ -90,8 +90,8 @@
     if(cardObserver)cardObserver.disconnect();
     const lista=ALQUILERES.filter(p=>cat==="Todas"||p.categoria===cat);
     const columns=matchMedia("(min-width:1000px)").matches?4:(matchMedia("(min-width:760px)").matches?3:2);
-    const cards=lista.map((p,i)=>`<article class="card" data-id="${p.id}" data-index="${i}">
-      <div class="card-media"><img src="${p.imagen}" alt="${p.nombre}" loading="lazy">${p.stock<=4?`<div class="stock"><i></i>ÚLTIMAS ${p.stock}</div>`:""}<div class="num">${String(i+1).padStart(2,"0")}</div></div>
+    const cards=lista.map((p,i)=>`<article class="card${p.oferta?" offer-card":""}" data-id="${p.id}" data-index="${i}">
+      <div class="card-media"><img src="${p.imagen}" alt="${p.nombre}" loading="lazy">${p.oferta?`<div class="offer-badge">Oferta económica</div>`:p.stock<=4?`<div class="stock"><i></i>ÚLTIMAS ${p.stock}</div>`:""}<div class="num">${String(i+1).padStart(2,"0")}</div></div>
       <div class="cb"><h3>${p.nombre}</h3>
         <div class="kv"><span>Valor del equipo</span><b>${pesos(p.aporte)}</b></div>
         <div class="kv cycle"><span>Ciclo</span><b>${p.dias} días</b><div class="cycle-track" role="progressbar" aria-label="Duración del ciclo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.round(p.dias))}"><i class="cycle-fill" style="width:${Math.min(100,Math.round(p.dias))}%"></i></div></div>

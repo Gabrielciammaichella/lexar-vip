@@ -51,7 +51,7 @@
   set("rentaTotal", "+ " + pesos(p.rentaDiaria * p.dias));
   set("total", pesos(totalAlquiler(p)));
   set("descuento", pesos(p.aporte));
-  set("comp", p.componente); set("nodo", p.nodo + " · " + p.ubicacion);
+  set("comp", p.componente); set("nodo", [p.nodo, p.ubicacion].filter(Boolean).join(" · ") || "—");
   set("uptime", p.uptime);
   set("pct", (p.rentaDiaria / p.aporte * 100).toFixed(0) + "% diario");
 
