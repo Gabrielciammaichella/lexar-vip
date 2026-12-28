@@ -1,6 +1,7 @@
 const f = v => "$ " + new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(Number(v)/100);
 const hace = iso => { const m = Math.round((Date.now()-new Date(iso))/60000); return m < 60 ? "hace " + m + " min" : "hace " + Math.round(m/60) + " h"; };
 const $ = id => document.getElementById(id);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]);
 const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); setTimeout(()=>$("toast").classList.remove("on"), 2200); };
 
 const api = async (url, opt) => {
@@ -105,6 +106,7 @@ $("tabs").addEventListener("click", e => {
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("on"));
   $("p-" + b.dataset.p).classList.add("on");
   if (b.dataset.p === "alq") cargarAlquileres();
+  if (b.dataset.p === "usr") cargarUsuarios();
 });
 
 async function cargarAlquileres(){
@@ -112,6 +114,13 @@ async function cargarAlquileres(){
   $("p-alq").innerHTML = '<div class="h"><b>Catálogo</b><span>' + lista.length + ' alquileres</span></div>' +
     lista.map(a => `<div class="row"><div><b>${a.nombre}</b><br><span style="font-size:9px;color:#6E756A">${f(a.aporteCents)} · stock ${a.stock}</span></div>
     <div class="sw ${a.activo?'on':''}" data-toggle="${a.id}"></div></div>`).join("");
+}
+
+async function cargarUsuarios(){
+  const lista = await api("/api/admin/usuarios");
+  $("bUsers").textContent = lista.length.toLocaleString("es-AR");
+  $("p-usr").innerHTML = '<div class="h"><b>Usuarios registrados</b><span>' + lista.length.toLocaleString("es-AR") + (lista.length === 1 ? " usuario" : " usuarios") + '</span></div>' +
+    (lista.length ? lista.map(u => `<div class="row"><div><b>${esc(u.nombre)}</b><br><span style="font-size:9px;color:#9A9A9A">${esc(u.email)}</span></div></div>`).join("") : '<div class="empty">Todavía no hay usuarios registrados</div>');
 }
 
 document.addEventListener("click", async e => {

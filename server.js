@@ -234,6 +234,13 @@ app.get("/api/admin/depositos", requireAdmin, (req, res) => {
 app.get("/api/admin/resumen", requireAdmin, (_req, res) => {
   res.json({ usuariosRegistrados: db.users.length });
 });
+app.get("/api/admin/usuarios", requireAdmin, (_req, res) => {
+  const usuarios = db.users.map(user => ({
+    nombre: [user.nombre, user.apellido].filter(Boolean).join(" ").trim() || "Usuario",
+    email: user.email
+  })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  res.json(usuarios);
+});
 app.get("/api/admin/retiros", requireAdmin, (req, res) => {
   const estado = String(req.query.estado || "PENDING");
   res.json(db.withdrawals.filter(w => w.estado === estado).map(w => ({ ...w, usuario: safeUser(byId(db.users, w.userId) || {}) })));
