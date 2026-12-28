@@ -17,10 +17,10 @@
   <nav class="account-quick" aria-label="Accesos de cuenta"><a href="ingresar.html?next=%2Fperfil.html%23activity" data-account-section="activity"><span>01</span>Actividad</a><a href="ingresar.html?next=%2Fperfil.html%23depositar" data-account-section="depositar"><span>02</span>Depositar saldo</a><a href="ingresar.html?next=%2Fperfil.html%23retirar" data-account-section="retirar"><span>03</span>Retirar</a><a href="ingresar.html?next=%2Fperfil.html%23referidos" data-account-section="referidos"><span>04</span>Mi equipo</a><a href="ingresar.html?next=%2Fperfil.html%23como-funciona" data-account-section="como-funciona"><span>05</span>Cómo funciona</a></nav>
   <div class="ref-welcome" id="ref-welcome" role="dialog" aria-modal="true" aria-labelledby="ref-welcome-title" aria-describedby="ref-welcome-example" hidden>
     <section class="ref-welcome-card">
-      <span class="lbl">Beneficio por referidos · un nivel</span>
-      <h2 id="ref-welcome-title">Tu invitado activa, vos ganás <em>5%</em></h2>
-      <p id="ref-welcome-example">Del primer paquete de $21.500, recibís $1.075 cuando se activa.</p>
-      <a href="perfil.html#referidos" id="ref-welcome-link">Ver mi equipo</a>
+      <span class="lbl">Nuevo paquete · Oferta económica</span>
+      <h2 id="ref-welcome-title">Sumamos un alquiler económico</h2>
+      <p id="ref-welcome-example">Ingresás $10.000 y recibís $800 diarios durante 40 días. Total al cierre: $42.000.</p>
+      <a href="alquiler.html?id=oferta-economica-10000" id="ref-welcome-link">Ver oferta</a>
       <button type="button" class="ref-welcome-close" id="ref-welcome-close" aria-label="Cerrar aviso">×</button>
     </section>
   </div>
@@ -109,10 +109,10 @@
 
   async function mostrarAvisoReferidos(){
     const aviso=document.getElementById("ref-welcome");
-    const claveVisto="lexarlift-ref-welcome-dia";
+    const claveVisto="lexarlift-oferta-economica-welcome-dia";
     const fecha=new Date(),hoy=[fecha.getFullYear(),String(fecha.getMonth()+1).padStart(2,"0"),String(fecha.getDate()).padStart(2,"0")].join("-");
     let mostrarPopup=true;
-    try{const nuevoLogin=sessionStorage.getItem("lexarlift-ref-login")==="1";sessionStorage.removeItem("lexarlift-ref-login");mostrarPopup=nuevoLogin||localStorage.getItem(claveVisto)!==hoy}catch{}
+    try{const nuevoLogin=sessionStorage.getItem("lexarlift-home-welcome-login")==="1";sessionStorage.removeItem("lexarlift-home-welcome-login");mostrarPopup=nuevoLogin||localStorage.getItem(claveVisto)!==hoy}catch{}
     try{
       const response=await fetch("/api/referidos");
       if(!response.ok)return;
@@ -122,8 +122,6 @@
       document.getElementById("ref-sticky-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
       document.getElementById("ref-sticky").hidden=false;
       if(mostrarPopup){
-        document.getElementById("ref-welcome-title").innerHTML="Tu invitado activa, vos ganás <em>"+pct.toLocaleString("es-AR")+"%</em>";
-        document.getElementById("ref-welcome-example").textContent="Del primer paquete de "+pesos(paquete)+", recibís "+pesos(bono)+" cuando se activa.";
         aviso.hidden=false;
         document.body.classList.add("welcome-open");
         try{localStorage.setItem(claveVisto,hoy)}catch{}
