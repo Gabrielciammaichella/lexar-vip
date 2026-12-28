@@ -74,17 +74,17 @@
 
     function fila(item) {
       var li = document.createElement("li");
-      var ini = document.createElement("span");
-      ini.className = "ref-ini";
-      ini.textContent = item.iniciales || "\u00b7\u00b7";
       var meta = document.createElement("div");
       meta.className = "ref-meta";
+      var nombre = document.createElement("strong");
+      nombre.className = "ref-name";
+      nombre.textContent = item.nombre || "Usuario";
       var fecha = document.createElement("small");
       fecha.textContent = item.createdAt
         ? new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(new Date(item.createdAt))
         : "\u2014";
-      meta.appendChild(fecha);
-      li.append(ini, meta);
+      meta.append(nombre, fecha);
+      li.appendChild(meta);
       if (item.bonoCents > 0) {
         var b = document.createElement("span");
         b.className = "ref-bono";

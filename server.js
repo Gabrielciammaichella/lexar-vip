@@ -394,7 +394,7 @@ app.get("/api/referidos", requireAuth, (req, res) => {
       const u = byId(db.users, r.referredId);
       return {
         id: r.id,
-        iniciales: u ? [u.nombre, u.apellido].filter(Boolean).map(p => p.trim()[0]).join("").slice(0, 2).toUpperCase() : "",
+        nombre: u ? [u.nombre, u.apellido].filter(Boolean).map(p => String(p || "").trim()).filter(Boolean).join(" ") || "Usuario" : "Usuario no disponible",
         estado: r.estado, bonoCents: r.bonoCents || 0, createdAt: r.createdAt,
         acreditadoAt: r.acreditadoAt || null,
         revertible: r.estado === "ACREDITADO" && !!r.acreditadoAt && Date.now() - new Date(r.acreditadoAt).getTime() < BONO_VENTANA_MS

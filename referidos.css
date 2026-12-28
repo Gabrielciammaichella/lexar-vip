@@ -13,8 +13,8 @@
 .ref-list{list-style:none;display:grid;gap:0;margin:14px 0 0}
 .ref-list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .ref-list li:last-child{border-bottom:0}
-.ref-ini{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:1px solid var(--line);border-radius:50%;background:#0E0E0E;color:var(--accent);font:800 11px 'JetBrains Mono',monospace}
 .ref-meta{flex:1;min-width:0}
+.ref-name{display:block;overflow-wrap:anywhere;color:var(--text);font-size:11px;font-weight:700;line-height:1.35}
 .ref-meta small{display:block;color:var(--text-dim);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
 .ref-bono{font:700 12px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
 .ref-estado{flex:0 0 auto;padding:3px 7px;border:1px solid var(--line);border-radius:999px;color:var(--text-dim);font:8px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
