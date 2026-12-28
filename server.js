@@ -237,7 +237,8 @@ app.get("/api/admin/resumen", requireAdmin, (_req, res) => {
 app.get("/api/admin/usuarios", requireAdmin, (_req, res) => {
   const usuarios = db.users.map(user => ({
     nombre: [user.nombre, user.apellido].filter(Boolean).join(" ").trim() || "Usuario",
-    email: user.email
+    email: user.email,
+    codigoReferido: user.referredBy ? (byId(db.users, user.referredBy)?.code || "Código no disponible") : "Sin referido"
   })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   res.json(usuarios);
 });

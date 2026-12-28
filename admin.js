@@ -120,7 +120,7 @@ async function cargarUsuarios(){
   const lista = await api("/api/admin/usuarios");
   $("bUsers").textContent = lista.length.toLocaleString("es-AR");
   $("p-usr").innerHTML = '<div class="h"><b>Usuarios registrados</b><span>' + lista.length.toLocaleString("es-AR") + (lista.length === 1 ? " usuario" : " usuarios") + '</span></div>' +
-    (lista.length ? lista.map(u => `<div class="row"><div><b>${esc(u.nombre)}</b><br><span style="font-size:9px;color:#9A9A9A">${esc(u.email)}</span></div></div>`).join("") : '<div class="empty">Todavía no hay usuarios registrados</div>');
+    (lista.length ? lista.map(u => `<div class="row"><div><b>${esc(u.nombre)}</b><br><span style="font-size:9px;color:#9A9A9A">${esc(u.email)}</span><br><span style="font-size:9px;color:#9A9A9A">Referido con: ${esc(u.codigoReferido || "Sin referido")}</span></div></div>`).join("") : '<div class="empty">Todavía no hay usuarios registrados</div>');
 }
 
 document.addEventListener("click", async e => {
