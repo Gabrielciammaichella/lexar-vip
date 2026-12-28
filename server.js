@@ -231,6 +231,9 @@ app.get("/api/admin/depositos", requireAdmin, (req, res) => {
   const estado = String(req.query.estado || "PENDING");
   res.json(db.deposits.filter(d => d.estado === estado).map(d => ({ ...d, usuario: safeUser(byId(db.users, d.userId) || {}) })));
 });
+app.get("/api/admin/resumen", requireAdmin, (_req, res) => {
+  res.json({ usuariosRegistrados: db.users.length });
+});
 app.get("/api/admin/retiros", requireAdmin, (req, res) => {
   const estado = String(req.query.estado || "PENDING");
   res.json(db.withdrawals.filter(w => w.estado === estado).map(w => ({ ...w, usuario: safeUser(byId(db.users, w.userId) || {}) })));

@@ -59,10 +59,13 @@ function pintarRet(){
 }
 
 async function cargar(){
-  [DEP, RET] = await Promise.all([
+  const [dep, retPendientes, resumen] = await Promise.all([
     api("/api/admin/depositos?estado=PENDING"),
-    api("/api/admin/retiros?estado=PENDING")
+    api("/api/admin/retiros?estado=PENDING"),
+    api("/api/admin/resumen")
   ]);
+  DEP = dep; RET = retPendientes;
+  $("sUsuarios").textContent = resumen.usuariosRegistrados.toLocaleString("es-AR");
   pintarDep(); pintarRet();
   const ret = RET.reduce((a,r)=>a+Number(r.montoCents),0);
   $("sMonto").textContent = ret ? f(ret) : "—";
