@@ -349,9 +349,9 @@ app.post("/api/retiros", requireAuth, (req, res) => {
 app.post("/api/compras", requireAuth, (req, res) => {
   const user = getUser(req); const rental = byId(db.rentals, String(req.body?.alquilerId || ""));
   if (!user) return fail(res, 401, "Usuario no encontrado");
-  if (!rental || !rental.activo || rental.stock < 1) return fail(res, 404, "Alquiler sin disponibilidad");
+  if (!rental || !rental.activo) return fail(res, 404, "Alquiler sin disponibilidad");
   if (user.saldoCents < rental.aporteCents) return fail(res, 409, "Saldo insuficiente");
-  user.saldoCents -= rental.aporteCents; rental.stock -= 1;
+  user.saldoCents -= rental.aporteCents;
   const purchase = {
     id: id(), userId: user.id, alquilerId: rental.id, nombre: rental.nombre,
     montoCents: rental.aporteCents, rentaDiariaCents: rental.rentaDiariaCents,
