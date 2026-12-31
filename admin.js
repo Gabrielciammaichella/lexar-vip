@@ -137,7 +137,7 @@ $("ajuBtn").addEventListener("click", async () => {
   try {
     const r = await api("/api/admin/ajustes", { method:"POST", body: JSON.stringify({ identificador, monto, motivo, tipo }) });
     toast("Ajuste registrado correctamente");
-    $("log").insertAdjacentHTML("afterbegin", "— " + identificador + " · " + $("ajuTipo").value + " " + f(monto) + "<br>");
+    $("log").insertAdjacentHTML("afterbegin", "— " + esc(identificador) + " · " + $("ajuTipo").value + " " + f(r.ajuste.montoCents) + "<br>");
     $("ajuMonto").value = ""; $("ajuMotivo").value = "";
   } catch (err) { toast(err.message); }
 });
